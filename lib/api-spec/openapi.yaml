@@ -3,20 +3,25 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: FreightBid Zimbabwe marketplace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: loads
+  - name: bids
+  - name: jobs
+  - name: wallet
+  - name: admin
+  - name: storage
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +29,874 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get signed-in account
+      responses:
+        "200":
+          description: Account and session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+  /auth/register:
+    post:
+      operationId: registerAccount
+      tags: [auth]
+      summary: Create an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /auth/login:
+    post:
+      operationId: loginAccount
+      tags: [auth]
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Signed in account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /auth/logout:
+    post:
+      operationId: logoutAccount
+      tags: [auth]
+      summary: Sign out
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [loads]
+      summary: Get role-specific dashboard summary
+      responses:
+        "200":
+          description: Dashboard counts and recent loads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+  /loads:
+    get:
+      operationId: listLoads
+      tags: [loads]
+      summary: List loads visible to the signed-in user
+      responses:
+        "200":
+          description: Matching loads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Load"
+    post:
+      operationId: createLoad
+      tags: [loads]
+      summary: Post a freight load
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoadInput"
+      responses:
+        "201":
+          description: Posted load
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Load"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /loads/quote:
+    post:
+      operationId: quoteLoad
+      tags: [loads]
+      summary: Calculate the load minimum and fuel breakdown
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoadQuoteInput"
+      responses:
+        "200":
+          description: Minimum offer and fuel estimate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoadQuote"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /loads/{id}:
+    get:
+      operationId: getLoad
+      tags: [loads]
+      summary: Get load details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Load details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Load"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /loads/{id}/bids:
+    get:
+      operationId: listLoadBids
+      tags: [bids]
+      summary: List bids for a load
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bids ordered by operator reliability
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bid"
+    post:
+      operationId: createBid
+      tags: [bids]
+      summary: Place or counter a bid
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BidInput"
+      responses:
+        "201":
+          description: Bid placed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bid"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /loads/{id}/accept:
+    post:
+      operationId: acceptBid
+      tags: [bids]
+      summary: Accept one bid and book the load
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptBidInput"
+      responses:
+        "200":
+          description: Accepted job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /jobs:
+    get:
+      operationId: listJobs
+      tags: [jobs]
+      summary: List active and completed jobs
+      responses:
+        "200":
+          description: Jobs for the signed-in user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+  /jobs/{id}/actions:
+    post:
+      operationId: actOnJob
+      tags: [jobs]
+      summary: Advance, cancel, or dispute a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobActionInput"
+      responses:
+        "200":
+          description: Updated job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /jobs/{id}/rating:
+    post:
+      operationId: rateJob
+      tags: [jobs]
+      summary: Rate an operator after delivery
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatingInput"
+      responses:
+        "200":
+          description: Rating saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get wallet balances and recent ledger activity
+      responses:
+        "200":
+          description: Wallet and ledger
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+  /wallet/topups:
+    post:
+      operationId: createTopUp
+      tags: [wallet]
+      summary: Add simulated test funds
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TopUpInput"
+      responses:
+        "201":
+          description: Top-up credited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+  /operator/profile:
+    put:
+      operationId: updateOperatorProfile
+      tags: [auth]
+      summary: Submit operator truck and documents for review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OperatorProfileInput"
+      responses:
+        "200":
+          description: Operator profile saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Operator"
+  /admin/disputes:
+    get:
+      operationId: listDisputes
+      tags: [admin]
+      summary: List disputed jobs for resolution
+      responses:
+        "200":
+          description: Disputed job records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Dispute"
+  /admin/disputes/{id}/resolution:
+    post:
+      operationId: resolveDispute
+      tags: [admin]
+      summary: Resolve a delivery dispute
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisputeResolutionInput"
+      responses:
+        "200":
+          description: Resolved dispute
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /admin/summary:
+    get:
+      operationId: getAdminSummary
+      tags: [admin]
+      summary: Get platform operations and revenue
+      responses:
+        "200":
+          description: Admin metrics and queues
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSummary"
+  /admin/operators:
+    get:
+      operationId: listOperators
+      tags: [admin]
+      summary: List operators awaiting review
+      responses:
+        "200":
+          description: Operator approval queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Operator"
+  /admin/operators/{id}/decision:
+    post:
+      operationId: decideOperator
+      tags: [admin]
+      summary: Approve or reject an operator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OperatorDecisionInput"
+      responses:
+        "200":
+          description: Updated operator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Operator"
+  /admin/settings:
+    get:
+      operationId: getPlatformSettings
+      tags: [admin]
+      summary: Get current freight pricing settings
+      responses:
+        "200":
+          description: Pricing configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSettings"
+    put:
+      operationId: updatePlatformSettings
+      tags: [admin]
+      summary: Update freight pricing settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformSettingsInput"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSettings"
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a private image upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlInput"
+      responses:
+        "200":
+          description: Upload URL and private object path
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrl"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /storage/uploads/complete:
+    post:
+      operationId: completeUpload
+      tags: [storage]
+      summary: Save uploaded image metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadMetadataInput"
+      responses:
+        "201":
+          description: Stored image metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadMetadata"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /storage/objects/{objectPath}:
+    get:
+      operationId: getStorageObject
+      tags: [storage]
+      summary: Serve an uploaded private image
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image bytes
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
+  responses:
+    BadRequest:
+      description: Invalid request or business rule
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Unauthorized:
+      description: Sign-in required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
-
+        status: { type: string }
+      required: [status]
+    ApiError:
+      type: object
+      properties:
+        error: { type: string }
+      required: [error]
+    SuccessResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+      required: [success]
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [shipper, operator, admin] }
+        reliabilityScore: { type: integer }
+        completedJobs: { type: integer }
+        operatorApproved: { type: boolean }
+      required: [id, name, email, role, reliabilityScore, completedJobs, operatorApproved]
+    SessionResponse:
+      type: object
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+      required: [user]
+    RegisterInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        role: { type: string, enum: [shipper, operator] }
+        phone: { type: string }
+      required: [name, email, password, role]
+    LoginInput:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1 }
+      required: [email, password]
+    Load:
+      type: object
+      properties:
+        id: { type: integer }
+        shipperId: { type: integer }
+        shipperName: { type: string }
+        pickup: { type: string }
+        pickupLat: { type: number }
+        pickupLng: { type: number }
+        dropoff: { type: string }
+        dropoffLat: { type: number }
+        dropoffLng: { type: number }
+        distanceKm: { type: number }
+        pickupAt: { type: string }
+        category: { type: string }
+        weightTonnes: { type: number }
+        itemCount: { type: integer }
+        loadingHelp: { type: boolean }
+        photos: { type: array, items: { type: string } }
+        requiredClass: { type: string }
+        offerCents: { type: integer }
+        minimumCents: { type: integer }
+        fuelLitres: { type: number }
+        fuelCostCents: { type: integer }
+        status: { type: string }
+        bidCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+      required: [id, shipperId, shipperName, pickup, pickupLat, pickupLng, dropoff, dropoffLat, dropoffLng, distanceKm, pickupAt, category, weightTonnes, itemCount, loadingHelp, photos, requiredClass, offerCents, minimumCents, fuelLitres, fuelCostCents, status, bidCount, createdAt]
+    LoadInput:
+      type: object
+      properties:
+        pickup: { type: string }
+        pickupLat: { type: number }
+        pickupLng: { type: number }
+        dropoff: { type: string }
+        dropoffLat: { type: number }
+        dropoffLng: { type: number }
+        pickupAt: { type: string, format: date-time }
+        category: { type: string }
+        weightTonnes: { type: number }
+        itemCount: { type: integer, minimum: 1 }
+        loadingHelp: { type: boolean }
+        photos: { type: array, items: { type: string }, maxItems: 4 }
+        offerCents: { type: integer, minimum: 0 }
+      required: [pickup, pickupLat, pickupLng, dropoff, dropoffLat, dropoffLng, pickupAt, category, weightTonnes, itemCount, loadingHelp, photos, offerCents]
+    LoadQuoteInput:
+      type: object
+      properties:
+        pickupLat: { type: number, minimum: -90, maximum: 90 }
+        pickupLng: { type: number, minimum: -180, maximum: 180 }
+        dropoffLat: { type: number, minimum: -90, maximum: 90 }
+        dropoffLng: { type: number, minimum: -180, maximum: 180 }
+        weightTonnes: { type: number, exclusiveMinimum: 0 }
+      required: [pickupLat, pickupLng, dropoffLat, dropoffLng, weightTonnes]
+    LoadQuote:
+      type: object
+      properties:
+        requiredClass: { type: string }
+        distanceKm: { type: number }
+        minimumCents: { type: integer }
+        fuelLitres: { type: number }
+        fuelCostCents: { type: integer }
+      required: [requiredClass, distanceKm, minimumCents, fuelLitres, fuelCostCents]
+    Bid:
+      type: object
+      properties:
+        id: { type: integer }
+        loadId: { type: integer }
+        operatorId: { type: integer }
+        operatorName: { type: string }
+        truckClass: { type: string }
+        truckDescription: { type: string }
+        truckPhoto: { type: ["string", "null"] }
+        priceCents: { type: integer }
+        etaHours: { type: integer }
+        reliabilityScore: { type: integer }
+        completedJobs: { type: integer }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, loadId, operatorId, operatorName, truckClass, truckDescription, priceCents, etaHours, reliabilityScore, completedJobs, status, createdAt]
+    BidInput:
+      type: object
+      properties:
+        priceCents: { type: integer, minimum: 0 }
+        etaHours: { type: integer, minimum: 1 }
+        truckDescription: { type: string }
+      required: [priceCents, etaHours, truckDescription]
+    AcceptBidInput:
+      type: object
+      properties:
+        bidId: { type: integer }
+      required: [bidId]
+    Job:
+      type: object
+      properties:
+        id: { type: integer }
+        load: { $ref: "#/components/schemas/Load" }
+        bid: { $ref: "#/components/schemas/Bid" }
+        status: { type: string }
+        shipperPhone: { type: ["string", "null"] }
+        operatorPhone: { type: ["string", "null"] }
+        deliveryCode: { type: ["string", "null"] }
+        depositCents: { type: integer }
+        holdCents: { type: integer }
+        acceptedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, load, bid, status, depositCents, holdCents, acceptedAt, updatedAt]
+    JobActionInput:
+      type: object
+      properties:
+        action: { type: string, enum: [start_trip, loaded, delivered, cancel, dispute, report_no_show] }
+        deliveryCode: { type: string, minLength: 4, maxLength: 4 }
+        reason: { type: string }
+        photos: { type: array, items: { type: string }, maxItems: 4 }
+      required: [action]
+    RatingInput:
+      type: object
+      properties:
+        stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+      required: [stars]
+    Wallet:
+      type: object
+      properties:
+        balanceCents: { type: integer }
+        holdCents: { type: integer }
+        openBidReserveCents: { type: integer }
+        availableCents: { type: integer }
+        entries:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              amountCents: { type: integer }
+              description: { type: string }
+              createdAt: { type: string, format: date-time }
+            required: [id, amountCents, description, createdAt]
+      required: [balanceCents, holdCents, openBidReserveCents, availableCents, entries]
+    TopUpInput:
+      type: object
+      properties:
+        amountCents: { type: integer, minimum: 100 }
+        method: { type: string, enum: [ecocash, innbucks, onemoney, card] }
+      required: [amountCents, method]
+    Dashboard:
+      type: object
+      properties:
+        openLoads: { type: integer }
+        activeJobs: { type: integer }
+        completedJobs: { type: integer }
+        pendingBids: { type: integer }
+        walletAvailableCents: { type: integer }
+        reliabilityScore: { type: integer }
+        recentLoads:
+          type: array
+          items: { $ref: "#/components/schemas/Load" }
+      required: [openLoads, activeJobs, completedJobs, pendingBids, walletAvailableCents, reliabilityScore, recentLoads]
+    Operator:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        reliabilityScore: { type: integer }
+        completedJobs: { type: integer }
+        truckClass: { type: ["string", "null"] }
+        truckDescription: { type: ["string", "null"] }
+        documents: { type: array, items: { type: string } }
+        approved: { type: boolean }
+      required: [id, name, email, reliabilityScore, completedJobs, documents, approved]
+    OperatorProfileInput:
+      type: object
+      properties:
+        truckClass: { type: string, enum: [Light, Medium, Heavy rigid, Semi/interlink, Specialist] }
+        truckDescription: { type: string }
+        plate: { type: string }
+        photoUrl: { type: string }
+        documents: { type: array, items: { type: string } }
+      required: [truckClass, truckDescription, plate, documents]
+    Dispute:
+      type: object
+      properties:
+        id: { type: integer }
+        jobId: { type: integer }
+        reason: { type: string }
+        shipperName: { type: string }
+        operatorName: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, jobId, reason, shipperName, operatorName, status, createdAt]
+    DisputeResolutionInput:
+      type: object
+      properties:
+        decision: { type: string, enum: [complete_job, rule_for_shipper, rule_for_operator] }
+      required: [decision]
+    OperatorDecisionInput:
+      type: object
+      properties:
+        approved: { type: boolean }
+      required: [approved]
+    PlatformSettings:
+      type: object
+      properties:
+        commissionPercent: { type: number }
+        minimumCommissionCents: { type: integer }
+        bookingDepositCents: { type: integer }
+        graceMinutes: { type: integer }
+        dieselPriceCentsPerLitre: { type: integer }
+        marginPercent: { type: number }
+        roadFactor: { type: number }
+        returnShare: { type: number }
+        truckClasses:
+          type: array
+          items:
+            $ref: "#/components/schemas/TruckClass"
+      required: [commissionPercent, minimumCommissionCents, bookingDepositCents, graceMinutes, dieselPriceCentsPerLitre, marginPercent, roadFactor, returnShare, truckClasses]
+    PlatformSettingsInput:
+      type: object
+      properties:
+        commissionPercent: { type: number }
+        minimumCommissionCents: { type: integer }
+        bookingDepositCents: { type: integer }
+        graceMinutes: { type: integer }
+        dieselPriceCentsPerLitre: { type: integer }
+        marginPercent: { type: number }
+        roadFactor: { type: number }
+        returnShare: { type: number }
+        truckClasses:
+          type: array
+          items:
+            $ref: "#/components/schemas/TruckClass"
+      required: [commissionPercent, minimumCommissionCents, bookingDepositCents, graceMinutes, dieselPriceCentsPerLitre, marginPercent, roadFactor, returnShare, truckClasses]
+    TruckClass:
+      type: object
+      properties:
+        name: { type: string }
+        payloadTonnes: { type: number }
+        emptyLitresPer100km: { type: number }
+        fullLitresPer100km: { type: number }
+        minimumFareCents: { type: integer }
+      required: [name, payloadTonnes, emptyLitresPer100km, fullLitresPer100km, minimumFareCents]
+    AdminSummary:
+      type: object
+      properties:
+        users: { type: integer }
+        activeLoads: { type: integer }
+        pendingOperators: { type: integer }
+        openDisputes: { type: integer }
+        revenueCents: { type: integer }
+        recentRevenue:
+          type: array
+          items:
+            type: object
+            properties:
+              day: { type: string, format: date }
+              amountCents: { type: integer }
+            required: [day, amountCents]
+      required: [users, activeLoads, pendingOperators, openDisputes, revenueCents, recentRevenue]
+    UploadUrlInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        size: { type: integer, minimum: 1 }
+        contentType: { type: string, minLength: 1 }
+      required: [name, size, contentType]
+    UploadUrl:
+      type: object
+      properties:
+        uploadURL: { type: string, format: uri }
+        objectPath: { type: string }
+      required: [uploadURL, objectPath]
+    UploadMetadataInput:
+      type: object
+      properties:
+        objectPath: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1 }
+        size: { type: integer, minimum: 1 }
+        contentType: { type: string, minLength: 1 }
+        latitude: { type: ["number", "null"] }
+        longitude: { type: ["number", "null"] }
+      required: [objectPath, name, size, contentType]
+    UploadMetadata:
+      type: object
+      properties:
+        id: { type: integer }
+        objectPath: { type: string }
+        url: { type: string }
+        name: { type: string }
+        contentType: { type: string }
+        latitude: { type: ["number", "null"] }
+        longitude: { type: ["number", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, objectPath, url, name, contentType, latitude, longitude, createdAt]

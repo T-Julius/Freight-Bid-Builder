@@ -1,0 +1,1 @@
+- [FreightBid visual constraints](freightbid-visual-constraints.md) — preserve explicit brand colors and typography when revising or delegating UI work.

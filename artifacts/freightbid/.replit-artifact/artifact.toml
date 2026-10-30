@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "FreightBid"
+description = "A mobile-first Zimbabwe freight marketplace where shippers post loads and approved truck operators bid, deliver, and manage wallet balances."
+version = "1.0.0"
+id = "artifacts/freightbid"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19685
+
+[services.development]
+run = "pnpm --filter @workspace/freightbid run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/freightbid", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/freightbid/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19685"
+BASE_PATH = "/"

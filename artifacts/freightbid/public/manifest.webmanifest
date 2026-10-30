@@ -1,0 +1,12 @@
+{
+  "name": "FreightBid Zimbabwe",
+  "short_name": "FreightBid",
+  "description": "A trusted marketplace for Zimbabwean shippers and truck operators.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F2F4F6",
+  "theme_color": "#1B2128",
+  "icons": [
+    { "src": "/freightbid.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
