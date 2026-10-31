@@ -20,6 +20,7 @@ import {
   useRequestUploadUrl, useCompleteUpload,
 } from '@workspace/api-client-react';
 import type { DisputeResolutionInputDecision, Job, Load, OperatorProfileInputTruckClass, PlatformSettings, User } from '@workspace/api-client-react';
+import RouteMapPicker, { type RoutePoint } from '@/components/RouteMapPicker';
 import NotFound from '@/pages/not-found';
 import './index.css';
 
@@ -294,6 +295,16 @@ function NewLoadPage() {
   const [loadPhotos, setLoadPhotos] = useState<string[]>([]);
   const [uploadingLoadPhotos, setUploadingLoadPhotos] = useState(false);
   const [journey, setJourney] = useState<Record<string, string>>({});
+  const [pickup, setPickup] = useState<RoutePoint>(() => ({
+    name: journey.pickup || 'Harare, Zimbabwe',
+    lat: Number(journey.pickupLat) || -17.8252,
+    lng: Number(journey.pickupLng) || 31.0335,
+  }));
+  const [dropoff, setDropoff] = useState<RoutePoint>(() => ({
+    name: journey.dropoff || 'Bulawayo, Zimbabwe',
+    lat: Number(journey.dropoffLat) || -20.1594,
+    lng: Number(journey.dropoffLng) || 28.5833,
+  }));
   const [quoteData, setQuoteData] = useState<{ requiredClass: string; distanceKm: number; minimumCents: number; fuelLitres: number; fuelCostCents: number } | null>(null);
   const continueToOffer = (form: HTMLFormElement | null) => {
     if (!form || !form.reportValidity()) return;
@@ -304,8 +315,8 @@ function NewLoadPage() {
     });
     const numeric = (name: string, fallback = 0) => Number(values[name]) || fallback;
     quote.mutate({ data: {
-      pickupLat: numeric('pickupLat', -17.8252), pickupLng: numeric('pickupLng', 31.0335),
-      dropoffLat: numeric('dropoffLat', -20.1594), dropoffLng: numeric('dropoffLng', 28.5833),
+      pickupLat: numeric('pickupLat'), pickupLng: numeric('pickupLng'),
+      dropoffLat: numeric('dropoffLat'), dropoffLng: numeric('dropoffLng'),
       weightTonnes: numeric('weightTonnes'),
     } }, {
       onSuccess: result => {
@@ -322,8 +333,8 @@ function NewLoadPage() {
     const form = new FormData(event.currentTarget);
     const numeric = (name: string, fallback = 0) => Number(journey[name]) || fallback;
     create.mutate({ data: {
-      pickup: journey.pickup || '', pickupLat: numeric('pickupLat', -17.8252), pickupLng: numeric('pickupLng', 31.0335),
-      dropoff: journey.dropoff || '', dropoffLat: numeric('dropoffLat', -20.1594), dropoffLng: numeric('dropoffLng', 28.5833),
+      pickup: journey.pickup || '', pickupLat: numeric('pickupLat'), pickupLng: numeric('pickupLng'),
+      dropoff: journey.dropoff || '', dropoffLat: numeric('dropoffLat'), dropoffLng: numeric('dropoffLng'),
       pickupAt: new Date(String(form.get('pickupAt'))).toISOString(), category: journey.category || '',
       weightTonnes: numeric('weightTonnes'), itemCount: numeric('itemCount', 1), loadingHelp: journey.loadingHelp === 'on',
       photos: loadPhotos, offerCents: Math.round((Number(form.get('offer')) || 0) * 100),
@@ -343,10 +354,11 @@ function NewLoadPage() {
     <form className="form-card form-stack" onSubmit={submit}>
       {step === 1 ? <>
         <div className="form-section-title"><span className="step-number">01</span><div><h2>Where is it going?</h2><p>Choose the collection and delivery points.</p></div></div>
-        <Field label="Pickup location"><input name="pickup" required defaultValue={journey.pickup} placeholder="e.g. Harare, Zimbabwe" data-testid="input-pickup" /></Field>
-        <div className="field-row"><Field label="Latitude (optional)"><input name="pickupLat" type="number" step="any" defaultValue={journey.pickupLat} placeholder="-17.8252" /></Field><Field label="Longitude (optional)"><input name="pickupLng" type="number" step="any" defaultValue={journey.pickupLng} placeholder="31.0335" /></Field></div>
-        <Field label="Drop-off location"><input name="dropoff" required defaultValue={journey.dropoff} placeholder="e.g. Bulawayo, Zimbabwe" data-testid="input-dropoff" /></Field>
-        <div className="field-row"><Field label="Latitude (optional)"><input name="dropoffLat" type="number" step="any" defaultValue={journey.dropoffLat} placeholder="-20.1594" /></Field><Field label="Longitude (optional)"><input name="dropoffLng" type="number" step="any" defaultValue={journey.dropoffLng} placeholder="28.5833" /></Field></div>
+        <Field label="Pickup location"><input name="pickup" required value={pickup.name} onChange={event => setPickup({ ...pickup, name: event.target.value })} placeholder="Search or select on map" data-testid="input-pickup" /></Field>
+        <input type="hidden" name="pickupLat" value={pickup.lat} /><input type="hidden" name="pickupLng" value={pickup.lng} />
+        <Field label="Drop-off location"><input name="dropoff" required value={dropoff.name} onChange={event => setDropoff({ ...dropoff, name: event.target.value })} placeholder="Search or select on map" data-testid="input-dropoff" /></Field>
+        <input type="hidden" name="dropoffLat" value={dropoff.lat} /><input type="hidden" name="dropoffLng" value={dropoff.lng} />
+        <RouteMapPicker pickup={pickup} dropoff={dropoff} onPickupChange={setPickup} onDropoffChange={setDropoff} />
         <div className="form-section-title spaced"><span className="step-number">02</span><div><h2>What are we moving?</h2><p>Accurate details help operators quote confidently.</p></div></div>
         <Field label="Freight category"><select name="category" required defaultValue={journey.category || ''}><option value="" disabled>Select a category</option><option>Building materials</option><option>Furniture</option><option>Agricultural produce</option><option>Livestock</option><option>Machinery</option><option>Vehicle</option><option>Perishables</option><option>General goods</option></select></Field>
         <div className="field-row"><Field label="Weight (tonnes)"><input name="weightTonnes" type="number" min="0.1" step="0.1" required defaultValue={journey.weightTonnes} placeholder="e.g. 12.5" data-testid="input-weight" /></Field><Field label="Number of items"><input name="itemCount" type="number" min="1" required defaultValue={journey.itemCount || '1'} data-testid="input-count" /></Field></div>

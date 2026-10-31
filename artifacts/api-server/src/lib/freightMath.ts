@@ -14,15 +14,27 @@ export const DEFAULT_TRUCK_CLASSES: TruckClass[] = [
   { name: "Specialist", payloadTonnes: 14, emptyLitresPer100km: 27.5, fullLitresPer100km: 35, minimumFareCents: 8000 },
 ];
 
-export function getRoadDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const radians = (degrees: number) => (degrees * Math.PI) / 180;
-  const dLat = radians(lat2 - lat1);
-  const dLng = radians(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLng / 2) ** 2;
-  const straightLineKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.max(1, straightLineKm * 1.2);
+export async function getRoadDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): Promise<number> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${lng1},${lat1};${lng2},${lat2}?overview=false&steps=false`;
+    const response = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "FreightBid/1.0 route quote" } });
+    if (!response.ok) throw new Error("Road routing service is unavailable.");
+    const result = await response.json() as { code?: string; routes?: Array<{ distance: number }> };
+    const meters = result.routes?.[0]?.distance;
+    if (result.code !== "Ok" || !Number.isFinite(meters) || (meters ?? 0) <= 0) {
+      throw new Error("No drivable road route was found between these locations.");
+    }
+    return meters! / 1000;
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("Road routing timed out. Please try the quote again.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export function calculateMinimumOffer(input: {

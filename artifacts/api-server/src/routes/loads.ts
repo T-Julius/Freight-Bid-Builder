@@ -127,7 +127,13 @@ router.post("/loads/quote", async (req, res): Promise<void> => {
     res.status(400).json({ error: "No truck class can carry that weight." });
     return;
   }
-  const distanceKm = getRoadDistanceKm(parsed.data.pickupLat, parsed.data.pickupLng, parsed.data.dropoffLat, parsed.data.dropoffLng);
+  let distanceKm: number;
+  try {
+    distanceKm = await getRoadDistanceKm(parsed.data.pickupLat, parsed.data.pickupLng, parsed.data.dropoffLat, parsed.data.dropoffLng);
+  } catch (error) {
+    res.status(503).json({ error: error instanceof Error ? error.message : "Road routing is temporarily unavailable." });
+    return;
+  }
   const estimate = calculateMinimumOffer({
     distanceKm,
     weightTonnes: parsed.data.weightTonnes,
@@ -155,7 +161,13 @@ router.post("/loads", async (req, res): Promise<void> => {
     res.status(400).json({ error: "No truck class can carry that weight." });
     return;
   }
-  const distanceKm = getRoadDistanceKm(input.pickupLat, input.pickupLng, input.dropoffLat, input.dropoffLng);
+  let distanceKm: number;
+  try {
+    distanceKm = await getRoadDistanceKm(input.pickupLat, input.pickupLng, input.dropoffLat, input.dropoffLng);
+  } catch (error) {
+    res.status(503).json({ error: error instanceof Error ? error.message : "Road routing is temporarily unavailable." });
+    return;
+  }
   const estimate = calculateMinimumOffer({
     distanceKm,
     weightTonnes: input.weightTonnes,
