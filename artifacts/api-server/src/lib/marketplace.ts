@@ -102,7 +102,7 @@ export async function loadView(load: Load) {
     dropoffLat: load.dropoffLat,
     dropoffLng: load.dropoffLng,
     distanceKm: load.distanceKm,
-    pickupAt: load.pickupAt,
+    pickupAt: load.pickupAt.toISOString(),
     category: load.category,
     weightTonnes: load.weightTonnes,
     itemCount: load.itemCount,
