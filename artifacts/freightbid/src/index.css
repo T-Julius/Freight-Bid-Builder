@@ -556,6 +556,11 @@ button { cursor: pointer; }
 .job-info-row { border-top: 1px solid hsl(var(--border)); padding-top: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: hsl(var(--muted-foreground)); }
 .job-info-row span { display: inline-flex; align-items: center; gap: 6px; }
 .job-info-row strong { color: hsl(var(--foreground)); }
+.delivery-code-panel { margin: 13px 0 4px; padding: 13px 15px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--muted)); }
+.delivery-code-panel div { min-width: 0; display: grid; gap: 4px; }
+.delivery-code-panel span { color: hsl(var(--foreground)); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.delivery-code-panel small { color: hsl(var(--muted-foreground)); font-size: 11px; line-height: 1.45; }
+.delivery-code-panel strong { color: hsl(var(--foreground)); flex: none; font-size: 24px; letter-spacing: .16em; }
 .job-actions { display: flex; gap: 8px; align-items: center; margin-top: 13px; flex-wrap: wrap; }
 .job-actions .button { min-height: 40px; font-size: 11px; }
 .delivery-code { max-width: 155px; height: 40px; font: 600 12px var(--app-font-mono); }
