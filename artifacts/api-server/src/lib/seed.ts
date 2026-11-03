@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { bidsTable, db, ledgerTable, loadsTable, settingsTable, trucksTable, usersTable } from "@workspace/db";
 import { calculateMinimumOffer, DEFAULT_TRUCK_CLASSES, riskMultiplier, suggestedTruckClass } from "./freightMath";
-import { hashPassword } from "./auth";
+import { hashPassword, verifyPassword } from "./auth";
 import { platformSettings, transfer } from "./marketplace";
 
 const seedAccounts = [
@@ -35,6 +35,14 @@ export async function ensureFreightBidSeed(): Promise<void> {
         .returning();
     }
     if (!user) continue;
+    if (process.env.NODE_ENV !== "production" && !verifyPassword("Demo1234!", user.passwordHash)) {
+      [user] = await db
+        .update(usersTable)
+        .set({ passwordHash: hashPassword("Demo1234!") })
+        .where(eq(usersTable.id, user.id))
+        .returning();
+      if (!user) continue;
+    }
     const entries = await db.select({ id: ledgerTable.id }).from(ledgerTable).where(eq(ledgerTable.userId, user.id)).limit(1);
     if (entries.length === 0 && account.funds > 0) {
       await db.transaction(async (tx) => {
