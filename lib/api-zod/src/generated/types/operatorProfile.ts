@@ -5,6 +5,7 @@
  * FreightBid Zimbabwe marketplace API
  * OpenAPI spec version: 0.1.0
  */
+import type { OperatorTruck } from './operatorTruck';
 
 export interface OperatorProfile {
   /** @nullable */
@@ -18,5 +19,6 @@ export interface OperatorProfile {
   /** @nullable */
   photoUrl: string | null;
   documents: string[];
+  trucks: OperatorTruck[];
   approved: boolean;
 }

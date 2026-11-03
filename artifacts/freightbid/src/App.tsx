@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { Route, Switch, Link, useLocation, useParams, Router as WouterRouter } from 'wouter';
 import {
   Activity, ArrowDownLeft, ArrowLeft, ArrowRight, BadgeCheck, Banknote, BriefcaseBusiness,
@@ -22,6 +23,7 @@ import {
 } from '@workspace/api-client-react';
 import type { DisputeResolutionInputDecision, Job, Load, OperatorProfileInputTruckClass, PlatformSettings, User } from '@workspace/api-client-react';
 import RouteMapPicker, { type RoutePoint } from '@/components/RouteMapPicker';
+import { Form } from '@/components/ui/form';
 import NotFound from '@/pages/not-found';
 import './index.css';
 
@@ -36,6 +38,13 @@ const greetingName = (name: string) => name.split(' ')[0] || 'there';
 const storagePhotoUrl = (objectPath: string) => `/api/storage${objectPath}`;
 
 type UploadState = { id: string; name: string; label: string; objectPath?: string; error?: string };
+type OperatorTruckFormValues = {
+  truckClass: OperatorProfileInputTruckClass;
+  payloadTonnes: number | undefined;
+  truckDescription: string;
+  plate: string;
+  documents: string;
+};
 
 async function resizeImage(file: File): Promise<Blob> {
   let source: CanvasImageSource;
@@ -392,15 +401,25 @@ function LoadDetailsPage({ user }: { user: User }) {
   const acceptBid = useAcceptBid();
   const [bidError, setBidError] = useState('');
   const [accepted, setAccepted] = useState('');
+  const [selectedBidTruckId, setSelectedBidTruckId] = useState('');
   if (loadQuery.isLoading) return <PageLoading />;
   if (loadQuery.isError || !loadQuery.data) return <QueryError text="This load could not be found." retry={() => loadQuery.refetch()} />;
   const load = loadQuery.data;
+  const compatibleTrucks = (operatorProfile.data?.trucks ?? []).filter(
+    truck => truck.payloadTonnes !== null && truck.payloadTonnes >= load.weightTonnes,
+  );
+  const selectedTruck = compatibleTrucks.find(truck => String(truck.id) === selectedBidTruckId) ?? compatibleTrucks[0];
+  const bidMinimumCents = load.operatorTruckQuotes?.find(quote => quote.truckId === selectedTruck?.id)?.minimumCents ?? load.minimumCents;
   const isOwner = load.shipperId === user.id;
   const submitBid = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBidError('');
     const form = new FormData(event.currentTarget);
-    createBid.mutate({ id, data: { priceCents: Math.round(Number(form.get('price')) * 100), etaHours: Number(form.get('eta')) } }, {
+    createBid.mutate({ id, data: {
+      truckId: Number(form.get('truckId')),
+      priceCents: Math.round(Number(form.get('price')) * 100),
+      etaHours: Number(form.get('eta')),
+    } }, {
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: getListLoadBidsQueryKey(id) });
         qc.invalidateQueries({ queryKey: getGetLoadQueryKey(id) });
@@ -431,11 +450,13 @@ function LoadDetailsPage({ user }: { user: User }) {
     {bidsQuery.isLoading ? <SkeletonList /> : bidsQuery.isError ? <QueryError text="Bids could not be refreshed." retry={() => bidsQuery.refetch()} /> : bidsQuery.data?.length ? <div className="bid-list">{bidsQuery.data.map(bid => <article className="bid-card" key={bid.id} data-testid={`card-bid-${bid.id}`}><div className="bid-card-main">{bid.truckPhoto ? <img className="bid-truck-photo" src={storagePhotoUrl(bid.truckPhoto)} alt={`${bid.operatorName}'s truck`} loading="lazy" /> : <span className="avatar avatar-truck">{bid.operatorName.slice(0, 1)}</span>}<div className="bid-name"><b>{bid.operatorName}</b><span>{bid.truckClass} · {bid.truckPayloadTonnes ?? '—'} t payload · {bid.truckDescription}</span><small><BadgeCheck size={13} /> {bid.reliabilityScore}% reliability · {bid.completedJobs} completed</small></div><div className="bid-price"><strong className="mono">{money(bid.priceCents)}</strong><span>ETA {bid.etaHours}h</span></div></div>{isOwner && <button className="button button-primary button-full bid-accept" disabled={acceptBid.isPending} onClick={() => chooseBid(bid.id)} data-testid={`button-accept-bid-${bid.id}`}><Check size={16} /> Accept operator</button>}</article>)}</div> : <EmptyState icon={<BriefcaseBusiness />} title="No bids yet" text="Operators are reviewing this route. New offers appear here as they arrive." />}
     {!isOwner && user.role === 'operator' && load.status === 'bidding' && <form onSubmit={submitBid} className="form-card form-stack bid-form">
       <div className="form-section-title"><span className="step-number">+</span><div><h2>Make your offer</h2><p>Put forward a competitive price and arrival estimate.</p></div></div>
-      <div className="quote-breakdown"><div><span>Minimum for your {load.requiredClass} truck</span><strong className="mono">{money(load.minimumCents)}</strong></div><small>{load.distanceKm} km · {load.fuelLitres} L fuel · {money(load.fuelCostCents)} fuel cost</small></div>
-      <div className="field-row"><Field label="Price (USD)"><div className="money-input"><span>$</span><input name="price" type="number" required min={(load.minimumCents / 100).toFixed(2)} step="5" defaultValue={(load.minimumCents / 100).toFixed(2)} /></div></Field><Field label="ETA (hours)"><input name="eta" type="number" min="1" required placeholder="e.g. 8" /></Field></div>
-      <div className="registered-truck-summary"><small>REGISTERED VEHICLE</small><b>{operatorProfile.data?.payloadTonnes ?? '—'} t payload</b><span>{operatorProfile.data?.truckDescription || 'Add your vehicle details in Profile.'}</span>{!operatorProfile.data?.approved && <small>Profile changes require operator approval before bidding.</small>}</div>
+      <Field label="Registered truck"><select name="truckId" value={selectedTruck?.id ? String(selectedTruck.id) : ''} onChange={event => setSelectedBidTruckId(event.target.value)} required data-testid="select-bid-truck"><option value="" disabled>Select a truck that can carry this load</option>{compatibleTrucks.map(truck => <option key={truck.id} value={truck.id}>{truck.plate} · {truck.description} · {truck.payloadTonnes} t</option>)}</select><small className="field-hint">Only trucks with enough registered payload are available for this load.</small></Field>
+      <div className="quote-breakdown"><div><span>Minimum for selected truck</span><strong className="mono">{money(bidMinimumCents)}</strong></div><small>{load.distanceKm} km · price is recalculated for the selected truck before bidding</small></div>
+      <div className="field-row"><Field label="Price (USD)"><div className="money-input"><span>$</span><input name="price" type="number" required min={(bidMinimumCents / 100).toFixed(2)} step="5" defaultValue={(bidMinimumCents / 100).toFixed(2)} key={`${selectedTruck?.id ?? 'none'}-${bidMinimumCents}`} data-testid="input-bid-price" /></div></Field><Field label="ETA (hours)"><input name="eta" type="number" min="1" required placeholder="e.g. 8" data-testid="input-bid-eta" /></Field></div>
+      {selectedTruck && <div className="registered-truck-summary"><small>SELECTED VEHICLE</small><b>{selectedTruck.payloadTonnes ?? '—'} t payload</b><span>{selectedTruck.description} · {selectedTruck.plate}</span>{!operatorProfile.data?.approved && <small>Profile changes require operator approval before bidding.</small>}</div>}
       {bidError && <div className="inline-error">{bidError}</div>}
-      <button className="button button-primary button-full" disabled={createBid.isPending || operatorProfile.isLoading || operatorProfile.isError || !operatorProfile.data?.payloadTonnes || !operatorProfile.data.approved} data-testid="button-submit-bid">{createBid.isPending ? 'Sending offer…' : 'Send offer'} <ArrowRight size={16} /></button>
+      {!operatorProfile.isLoading && !operatorProfile.isError && compatibleTrucks.length === 0 && <div className="notice-box"><Truck size={18} /><p>No registered truck has enough payload capacity for this load. Add or update a truck in your profile.</p></div>}
+      <button className="button button-primary button-full" disabled={createBid.isPending || operatorProfile.isLoading || operatorProfile.isError || !selectedTruck || !operatorProfile.data?.approved} data-testid="button-submit-bid">{createBid.isPending ? 'Sending offer…' : 'Send offer'} <ArrowRight size={16} /></button>
     </form>}
   </div>;
 }
@@ -532,23 +553,47 @@ function ProfilePage({ user }: { user: User }) {
   const [profileSuccess, setProfileSuccess] = useState('');
   const [truckPhotos, setTruckPhotos] = useState<string[]>([]);
   const [uploadingTruckPhoto, setUploadingTruckPhoto] = useState(false);
+  const [editingTruckId, setEditingTruckId] = useState<number | null | undefined>(undefined);
+  const trucks = operatorProfile.data?.trucks ?? [];
+  const editingTruck = trucks.find(truck => truck.id === editingTruckId);
+  const truckForm = useForm<OperatorTruckFormValues>({
+    defaultValues: {
+      truckClass: 'Medium',
+      payloadTonnes: undefined,
+      truckDescription: '',
+      plate: '',
+      documents: '',
+    },
+  });
+  const { reset: resetTruckForm, register: registerTruck } = truckForm;
   useEffect(() => {
-    if (operatorProfile.data) setTruckPhotos(operatorProfile.data.photoUrl ? [operatorProfile.data.photoUrl] : []);
-  }, [operatorProfile.data?.photoUrl]);
-  const submitOperatorProfile = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+    if (editingTruckId === undefined && operatorProfile.data) {
+      setEditingTruckId(operatorProfile.data.trucks[0]?.id ?? null);
+    }
+  }, [editingTruckId, operatorProfile.data]);
+  useEffect(() => {
+    resetTruckForm({
+      truckClass: (editingTruck?.truckClass as OperatorProfileInputTruckClass) ?? 'Medium',
+      payloadTonnes: editingTruck?.payloadTonnes ?? undefined,
+      truckDescription: editingTruck?.description ?? '',
+      plate: editingTruck?.plate ?? '',
+      documents: editingTruck?.documents.join('\n') ?? '',
+    });
+    setTruckPhotos(editingTruck?.photoUrl ? [editingTruck.photoUrl] : []);
+  }, [editingTruckId, editingTruck?.truckClass, editingTruck?.payloadTonnes, editingTruck?.description, editingTruck?.plate, editingTruck?.documents, editingTruck?.photoUrl, resetTruckForm]);
+  const submitOperatorProfile = (values: OperatorTruckFormValues) => {
     setProfileError('');
     setProfileSuccess('');
-    const form = new FormData(event.currentTarget);
-    const documents = String(form.get('documents') || '')
+    const documents = values.documents
       .split(/\n|,/)
       .map(value => value.trim())
       .filter(Boolean);
     updateProfile.mutate({ data: {
-      truckClass: String(form.get('truckClass')) as OperatorProfileInputTruckClass,
-      payloadTonnes: Number(form.get('payloadTonnes')),
-      truckDescription: String(form.get('truckDescription')).trim(),
-      plate: String(form.get('plate')).trim(),
+      ...(editingTruck ? { truckId: editingTruck.id } : {}),
+      truckClass: values.truckClass,
+      payloadTonnes: Number(values.payloadTonnes),
+      truckDescription: values.truckDescription.trim(),
+      plate: values.plate.trim(),
       documents,
       ...(truckPhotos[0] ? { photoUrl: truckPhotos[0] } : {}),
     } }, {
@@ -557,7 +602,7 @@ function ProfilePage({ user }: { user: User }) {
         qc.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
         qc.invalidateQueries({ queryKey: getListOperatorsQueryKey() });
         qc.invalidateQueries({ queryKey: getGetOperatorProfileQueryKey() });
-        setProfileSuccess('Truck and supporting documents submitted for review.');
+        setProfileSuccess(editingTruck ? 'Truck details updated and sent for review.' : 'Truck added and sent for review.');
       },
       onError: reason => setProfileError(reason instanceof Error ? reason.message : 'Operator profile could not be submitted. Please try again.'),
     });
@@ -568,18 +613,28 @@ function ProfilePage({ user }: { user: User }) {
     {user.role === 'operator' && !user.operatorApproved && <div className="notice-box"><FileCheck2 size={19} /><p>Your operator approval is being reviewed. Approved operators can place bids on open loads.</p></div>}
     {user.role === 'operator' && operatorProfile.isLoading && <div className="form-card"><p className="muted">Loading your registered vehicle…</p></div>}
     {user.role === 'operator' && operatorProfile.isError && <QueryError text="Your registered vehicle could not load." retry={() => operatorProfile.refetch()} />}
-    {user.role === 'operator' && operatorProfile.data && <form className="form-card form-stack operator-profile-form" onSubmit={submitOperatorProfile}>
-      <div className="form-section-title"><span className="step-number"><Truck size={17} /></span><div><h2>Truck & documents</h2><p>Keep your carrier details ready for marketplace review.</p></div></div>
-      <Field label="Truck class"><select name="truckClass" defaultValue={operatorProfile.data.truckClass ?? 'Medium'} required data-testid="select-truck-class"><option value="Light">Light</option><option value="Medium">Medium</option><option value="Heavy rigid">Heavy rigid</option><option value="Semi/interlink">Semi/interlink</option><option value="Specialist">Specialist</option></select></Field>
-      <Field label="Registered payload capacity (tonnes)"><input name="payloadTonnes" type="number" min="0.1" max="1000" step="0.1" defaultValue={operatorProfile.data.payloadTonnes ?? ''} required placeholder="e.g. 100" data-testid="input-payload-tonnes" /><small className="field-hint">Loads above this registered capacity will not appear for bidding.</small></Field>
-      <Field label="Truck description"><input name="truckDescription" required minLength={3} defaultValue={operatorProfile.data.truckDescription ?? ''} placeholder="Make, model and capacity" data-testid="input-truck-description" /></Field>
-      <Field label="Registration plate"><input name="plate" required defaultValue={operatorProfile.data.plate ?? ''} placeholder="e.g. AXX 1234" data-testid="input-truck-plate" /></Field>
-      <Field label="Document references"><textarea name="documents" required rows={3} defaultValue={operatorProfile.data.documents.join('\n')} placeholder="Paste document URLs or references, one per line" data-testid="input-operator-documents" /><small className="field-hint">Add each document URL or reference on a separate line.</small></Field>
-      <PhotoUploadField label="Truck photo (optional)" value={truckPhotos} onChange={setTruckPhotos} onBusyChange={setUploadingTruckPhoto} maxFiles={1} testId="input-operator-truck-photo" />
-      {profileError && <div className="inline-error" role="alert">{profileError}</div>}
-      {profileSuccess && <div className="success-banner" role="status"><CheckCircle2 size={17} /> {profileSuccess}</div>}
-      <button className="button button-primary button-full" disabled={updateProfile.isPending || uploadingTruckPhoto} data-testid="button-submit-operator-profile">{updateProfile.isPending ? 'Submitting details…' : uploadingTruckPhoto ? 'Finishing photo upload…' : 'Submit truck & documents'} <ArrowRight size={16} /></button>
-    </form>}
+    {user.role === 'operator' && operatorProfile.data && <>
+      <section className="content-section fleet-section">
+        <div className="section-heading"><div><span className="eyebrow">YOUR FLEET</span><h2>Registered trucks</h2><p>Each vehicle keeps its own capacity, plate, photo and documents.</p></div><button type="button" className="button button-primary" onClick={() => { setEditingTruckId(null); setProfileError(''); setProfileSuccess(''); }} data-testid="button-add-truck"><Plus size={16} /> Add truck</button></div>
+        {trucks.length ? <div className="fleet-list">{trucks.map(truck => <article className={`fleet-truck-card ${editingTruck?.id === truck.id ? 'fleet-truck-active' : ''}`} key={truck.id} data-testid={`card-registered-truck-${truck.id}`}>
+          <div className="fleet-truck-details"><div><b>{truck.description}</b><span>{truck.truckClass} · {truck.payloadTonnes ?? '—'} t payload · {truck.plate}</span><small>{truck.documents.length} document{truck.documents.length === 1 ? '' : 's'}{truck.photoUrl ? ' · photo added' : ''}</small></div><button type="button" className="button button-outline" onClick={() => { setEditingTruckId(truck.id); setProfileError(''); setProfileSuccess(''); }} data-testid={`button-edit-truck-${truck.id}`}>Edit truck</button></div>
+        </article>)}</div> : <EmptyState icon={<Truck />} title="No trucks registered" text="Add your first truck to see loads it can carry." />}
+      </section>
+      <Form {...truckForm}>
+        <form key={editingTruckId ?? 'new-truck'} className="form-card form-stack operator-profile-form" onSubmit={truckForm.handleSubmit(submitOperatorProfile)}>
+          <div className="form-section-title"><span className="step-number"><Truck size={17} /></span><div><h2>{editingTruck ? 'Edit truck details' : 'Add a truck'}</h2><p>Keep each vehicle’s capacity and supporting documents ready for review.</p></div></div>
+          <Field label="Truck class"><select {...registerTruck('truckClass', { required: true })} required data-testid="select-truck-class"><option value="Light">Light</option><option value="Medium">Medium</option><option value="Heavy rigid">Heavy rigid</option><option value="Semi/interlink">Semi/interlink</option><option value="Specialist">Specialist</option></select></Field>
+          <Field label="Registered payload capacity (tonnes)"><input {...registerTruck('payloadTonnes', { valueAsNumber: true, required: true, min: 0.1, max: 1000 })} type="number" min="0.1" max="1000" step="0.1" required placeholder="e.g. 100" data-testid="input-payload-tonnes" /><small className="field-hint">Loads above this registered capacity will not appear for bidding.</small></Field>
+          <Field label="Truck description"><input {...registerTruck('truckDescription', { required: true, minLength: 3 })} required minLength={3} placeholder="Make, model and capacity" data-testid="input-truck-description" /></Field>
+          <Field label="Registration plate"><input {...registerTruck('plate', { required: true })} required placeholder="e.g. AXX 1234" data-testid="input-truck-plate" /></Field>
+          <Field label="Document references"><textarea {...registerTruck('documents')} rows={3} placeholder="Paste document URLs or references, one per line" data-testid="input-operator-documents" /><small className="field-hint">Add each document URL or reference on a separate line.</small></Field>
+          <PhotoUploadField label="Truck photo (optional)" value={truckPhotos} onChange={setTruckPhotos} onBusyChange={setUploadingTruckPhoto} maxFiles={1} testId="input-operator-truck-photo" />
+          {profileError && <div className="inline-error" role="alert">{profileError}</div>}
+          {profileSuccess && <div className="success-banner" role="status"><CheckCircle2 size={17} /> {profileSuccess}</div>}
+          <button className="button button-primary button-full" disabled={updateProfile.isPending || uploadingTruckPhoto} data-testid="button-submit-operator-profile">{updateProfile.isPending ? 'Saving details…' : uploadingTruckPhoto ? 'Finishing photo upload…' : editingTruck ? 'Save truck changes' : 'Add truck and submit'} <ArrowRight size={16} /></button>
+        </form>
+      </Form>
+    </>}
     {user.role !== 'admin' && <section className="wallet-mini"><div><WalletCards size={18} /><span>Wallet available</span></div><strong className="mono">{money(wallet.data?.availableCents)}</strong><Link href="/wallet"><ChevronRight size={18} /></Link></section>}
     <section className="content-section"><div className="section-heading"><div><span className="eyebrow">NETWORK STANDING</span><h2>Built on follow-through</h2></div></div><div className="trust-panel"><ShieldCheck size={24} /><p>Your reliability score reflects completed deliveries and verified activity across the FreightBid network.</p><strong>{dash.data?.reliabilityScore ?? user.reliabilityScore}<small> / 100</small></strong></div></section>
   </div>;
@@ -646,7 +701,7 @@ function AdminPage() {
     {error && <div className="inline-error page-error">{error}</div>}
     <div className="admin-tabs">{(['overview', 'approvals', 'disputes', 'pricing'] as const).map(value => <button key={value} className={tab === value ? 'active' : ''} onClick={() => setTab(value)} data-testid={`button-admin-${value}`}>{value === 'overview' ? <Gauge size={16} /> : value === 'approvals' ? <FileCheck2 size={16} /> : value === 'disputes' ? <Gavel size={16} /> : <Fuel size={16} />}{value === 'overview' ? 'Overview' : value === 'approvals' ? `Approvals${pending.length ? ` · ${pending.length}` : ''}` : value === 'disputes' ? `Disputes${disputes.data?.length ? ` · ${disputes.data.length}` : ''}` : 'Pricing'}</button>)}</div>
     {tab === 'overview' && <><div className="admin-metrics"><Metric label="Network users" value={summary.data?.users ?? 0} icon={<Users />} /><Metric label="Active loads" value={summary.data?.activeLoads ?? 0} icon={<Package />} /><Metric label="Pending operators" value={summary.data?.pendingOperators ?? 0} icon={<FileCheck2 />} /><Metric label="Revenue to date" value={money(summary.data?.revenueCents)} icon={<Banknote />} /></div><section className="content-section"><div className="section-heading"><div><span className="eyebrow">MARKET PULSE</span><h2>Revenue activity</h2></div><span className="refresh-note"><span className="live-dot" /> Live</span></div>{summary.data?.recentRevenue?.length ? <div className="revenue-chart">{summary.data.recentRevenue.map((item, index) => { const max = Math.max(...summary.data!.recentRevenue.map(d => d.amountCents), 1); return <div className="revenue-day" key={`${item.day}-${index}`}><div className="revenue-bar-wrap"><span className="revenue-value mono">{money(item.amountCents)}</span><div className="revenue-bar" style={{ height: `${Math.max(8, item.amountCents / max * 100)}%` }} /></div><small>{item.day}</small></div>; })}</div> : <EmptyState icon={<Activity />} title="No revenue activity yet" text="Recent platform revenue will be shown here." />}<div className="admin-summary-foot"><span><CircleHelp size={16} /> Open disputes</span><strong>{summary.data?.openDisputes ?? 0}</strong></div></section></>}
-    {tab === 'approvals' && <section className="content-section admin-section"><div className="section-heading"><div><span className="eyebrow">TRUST & SAFETY</span><h2>Operator approvals</h2></div><span className="count-badge">{pending.length} awaiting review</span></div>{pending.length ? <div className="operator-list">{pending.map(operator => <article className="operator-card" key={operator.id}><div className="operator-profile"><span className="avatar">{operator.name.slice(0, 1)}</span><div><b>{operator.name}</b><small>{operator.email}</small><span>{operator.truckClass || 'Truck details not supplied'} · {operator.payloadTonnes ?? 'Capacity not set'}{operator.payloadTonnes !== null ? ' t payload' : ''}{operator.truckDescription ? ` · ${operator.truckDescription}` : ''}</span><small>{operator.completedJobs} completed · {operator.reliabilityScore}% reliability</small></div></div>{operator.documents.length > 0 && <div className="documents-list"><FileCheck2 size={14} /> {operator.documents.length} document{operator.documents.length > 1 ? 's' : ''} submitted</div>}<div className="button-row"><button className="button button-outline danger-text" onClick={() => mutateDecision(operator.id, false)} disabled={decide.isPending} data-testid={`button-reject-${operator.id}`}><X size={16} /> Decline</button><button className="button button-primary button-grow" onClick={() => mutateDecision(operator.id, true)} disabled={decide.isPending} data-testid={`button-approve-${operator.id}`}><Check size={16} /> Approve operator</button></div></article>)}</div> : <EmptyState icon={<BadgeCheck />} title="All operators reviewed" text="New operator applications will appear here." />}</section>}
+    {tab === 'approvals' && <section className="content-section admin-section"><div className="section-heading"><div><span className="eyebrow">TRUST & SAFETY</span><h2>Operator approvals</h2></div><span className="count-badge">{pending.length} awaiting review</span></div>{pending.length ? <div className="operator-list">{pending.map(operator => <article className="operator-card" key={operator.id}><div className="operator-profile"><span className="avatar">{operator.name.slice(0, 1)}</span><div><b>{operator.name}</b><small>{operator.email}</small><span>{operator.trucks.length ? `${operator.trucks.length} registered truck${operator.trucks.length === 1 ? '' : 's'}` : 'Truck details not supplied'}</span><small>{operator.completedJobs} completed · {operator.reliabilityScore}% reliability</small></div></div>{operator.trucks.length > 0 && <div className="operator-review-trucks">{operator.trucks.map(truck => <div className="operator-review-truck" key={truck.id} data-testid={`review-truck-${truck.id}`}><b>{truck.truckClass} · {truck.payloadTonnes ?? 'Capacity not set'}{truck.payloadTonnes !== null ? ' t' : ''}</b><span>{truck.description} · {truck.plate}</span><small><FileCheck2 size={13} /> {truck.documents.length} document{truck.documents.length === 1 ? '' : 's'} submitted</small></div>)}</div>}<div className="button-row"><button className="button button-outline danger-text" onClick={() => mutateDecision(operator.id, false)} disabled={decide.isPending} data-testid={`button-reject-${operator.id}`}><X size={16} /> Decline</button><button className="button button-primary button-grow" onClick={() => mutateDecision(operator.id, true)} disabled={decide.isPending} data-testid={`button-approve-${operator.id}`}><Check size={16} /> Approve operator</button></div></article>)}</div> : <EmptyState icon={<BadgeCheck />} title="All operators reviewed" text="New operator applications will appear here." />}</section>}
     {tab === 'disputes' && <section className="content-section admin-section"><div className="section-heading"><div><span className="eyebrow">TRUST & SAFETY</span><h2>Dispute resolution</h2></div><span className="refresh-note"><span className="live-dot" /> Live queue</span></div>
       <p className="section-intro">Review the reported issue and record a resolution for the delivery.</p>
       {disputeError && <div className="inline-error page-error" role="alert">{disputeError}</div>}

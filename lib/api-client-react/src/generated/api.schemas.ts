@@ -64,6 +64,11 @@ export interface LoginInput {
   password: string;
 }
 
+export type LoadOperatorTruckQuotesItem = {
+  truckId: number;
+  minimumCents: number;
+};
+
 export interface Load {
   id: number;
   shipperId: number;
@@ -86,6 +91,7 @@ export interface Load {
   minimumCents: number;
   fuelLitres: number;
   fuelCostCents: number;
+  operatorTruckQuotes?: LoadOperatorTruckQuotesItem[];
   status: string;
   bidCount: number;
   createdAt: string;
@@ -148,6 +154,8 @@ export interface Bid {
   loadId: number;
   operatorId: number;
   operatorName: string;
+  /** @nullable */
+  truckId: number | null;
   truckClass: string;
   /** @nullable */
   truckPayloadTonnes: number | null;
@@ -163,6 +171,8 @@ export interface Bid {
 }
 
 export interface BidInput {
+  /** @minimum 1 */
+  truckId: number;
   /** @minimum 0 */
   priceCents: number;
   /** @minimum 1 */
@@ -264,6 +274,18 @@ export interface Dashboard {
   recentLoads: Load[];
 }
 
+export interface OperatorTruck {
+  id: number;
+  truckClass: string;
+  /** @nullable */
+  payloadTonnes: number | null;
+  description: string;
+  plate: string;
+  /** @nullable */
+  photoUrl: string | null;
+  documents: string[];
+}
+
 export interface Operator {
   id: number;
   name: string;
@@ -277,6 +299,7 @@ export interface Operator {
   /** @nullable */
   truckDescription: string | null;
   documents: string[];
+  trucks: OperatorTruck[];
   approved: boolean;
 }
 
@@ -292,6 +315,7 @@ export interface OperatorProfile {
   /** @nullable */
   photoUrl: string | null;
   documents: string[];
+  trucks: OperatorTruck[];
   approved: boolean;
 }
 
@@ -307,6 +331,8 @@ export const OperatorProfileInputTruckClass = {
 } as const;
 
 export interface OperatorProfileInput {
+  /** @minimum 1 */
+  truckId?: number;
   truckClass: OperatorProfileInputTruckClass;
   /**
      * @minimum 0.1

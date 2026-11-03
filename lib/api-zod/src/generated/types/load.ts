@@ -5,6 +5,7 @@
  * FreightBid Zimbabwe marketplace API
  * OpenAPI spec version: 0.1.0
  */
+import type { LoadOperatorTruckQuotesItem } from './loadOperatorTruckQuotesItem';
 
 export interface Load {
   id: number;
@@ -28,6 +29,7 @@ export interface Load {
   minimumCents: number;
   fuelLitres: number;
   fuelCostCents: number;
+  operatorTruckQuotes?: LoadOperatorTruckQuotesItem[];
   status: string;
   bidCount: number;
   createdAt: Date;

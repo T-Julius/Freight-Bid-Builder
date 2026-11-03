@@ -709,6 +709,19 @@ button { cursor: pointer; }
 .quote-breakdown strong { font-size: 16px; }
 .quote-breakdown small { display: block; margin-top: 7px; color: hsl(var(--muted-foreground)); font-size: 10px; }
 .operator-profile-form { margin-top: 20px; }
+.fleet-section { margin-top: 22px; }
+.fleet-list { display: grid; gap: 10px; }
+.fleet-truck-card { padding: 15px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); border-radius: 13px; }
+.fleet-truck-active { border-color: hsl(var(--primary)); box-shadow: 0 0 0 1px hsl(var(--primary) / 0.24); }
+.fleet-truck-details { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.fleet-truck-details > div { display: flex; flex-direction: column; gap: 4px; }
+.fleet-truck-details b { font-size: 13px; }
+.fleet-truck-details span, .fleet-truck-details small { color: hsl(var(--muted-foreground)); font-size: 11px; }
+.operator-review-trucks { display: grid; gap: 8px; }
+.operator-review-truck { display: grid; gap: 4px; padding: 10px 12px; border-radius: 9px; background: hsl(var(--accent)); }
+.operator-review-truck b { font-size: 12px; }
+.operator-review-truck span, .operator-review-truck small { color: hsl(var(--muted-foreground)); font-size: 10px; }
+.operator-review-truck small { display: flex; align-items: center; gap: 5px; }
 .field textarea { resize: vertical; min-height: 82px; width: 100%; padding: 11px 12px; color: hsl(var(--foreground)); background: hsl(var(--background)); border: 1px solid hsl(var(--input)); border-radius: 10px; outline: none; font: 13px/1.5 var(--app-font-sans); }
 .field textarea:focus { border-color: hsl(var(--secondary)); box-shadow: 0 0 0 3px hsl(var(--accent)); }
 .field textarea::placeholder { color: hsl(var(--muted-foreground) / .7); }

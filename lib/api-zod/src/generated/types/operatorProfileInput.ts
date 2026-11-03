@@ -8,6 +8,8 @@
 import type { OperatorProfileInputTruckClass } from './operatorProfileInputTruckClass';
 
 export interface OperatorProfileInput {
+  /** @minimum 1 */
+  truckId?: number;
   truckClass: OperatorProfileInputTruckClass;
   /**
      * @minimum 0.1

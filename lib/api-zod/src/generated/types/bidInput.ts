@@ -7,6 +7,8 @@
  */
 
 export interface BidInput {
+  /** @minimum 1 */
+  truckId: number;
   /** @minimum 0 */
   priceCents: number;
   /** @minimum 1 */

@@ -126,6 +126,10 @@ export const GetDashboardResponse = zod.object({
   "minimumCents": zod.number().int(),
   "fuelLitres": zod.number(),
   "fuelCostCents": zod.number().int(),
+  "operatorTruckQuotes": zod.array(zod.object({
+  "truckId": zod.number().int(),
+  "minimumCents": zod.number().int()
+})).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
   "createdAt": zod.coerce.date()
@@ -158,6 +162,10 @@ export const ListLoadsResponseItem = zod.object({
   "minimumCents": zod.number().int(),
   "fuelLitres": zod.number(),
   "fuelCostCents": zod.number().int(),
+  "operatorTruckQuotes": zod.array(zod.object({
+  "truckId": zod.number().int(),
+  "minimumCents": zod.number().int()
+})).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
   "createdAt": zod.coerce.date()
@@ -213,6 +221,10 @@ export const CreateLoadResponse = zod.object({
   "minimumCents": zod.number().int(),
   "fuelLitres": zod.number(),
   "fuelCostCents": zod.number().int(),
+  "operatorTruckQuotes": zod.array(zod.object({
+  "truckId": zod.number().int(),
+  "minimumCents": zod.number().int()
+})).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
   "createdAt": zod.coerce.date()
@@ -284,6 +296,10 @@ export const GetLoadResponse = zod.object({
   "minimumCents": zod.number().int(),
   "fuelLitres": zod.number(),
   "fuelCostCents": zod.number().int(),
+  "operatorTruckQuotes": zod.array(zod.object({
+  "truckId": zod.number().int(),
+  "minimumCents": zod.number().int()
+})).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
   "createdAt": zod.coerce.date()
@@ -302,6 +318,7 @@ export const ListLoadBidsResponseItem = zod.object({
   "loadId": zod.number().int(),
   "operatorId": zod.number().int(),
   "operatorName": zod.string(),
+  "truckId": zod.number().int().nullable(),
   "truckClass": zod.string(),
   "truckPayloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string(),
@@ -323,12 +340,14 @@ export const CreateBidParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+
 export const createBidBodyPriceCentsMin = 0;
 
 
 
 
 export const CreateBidBody = zod.object({
+  "truckId": zod.number().int().min(1),
   "priceCents": zod.number().int().min(createBidBodyPriceCentsMin),
   "etaHours": zod.number().int().min(1)
 })
@@ -338,6 +357,7 @@ export const CreateBidResponse = zod.object({
   "loadId": zod.number().int(),
   "operatorId": zod.number().int(),
   "operatorName": zod.string(),
+  "truckId": zod.number().int().nullable(),
   "truckClass": zod.string(),
   "truckPayloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string(),
@@ -386,6 +406,10 @@ export const AcceptBidResponse = zod.object({
   "minimumCents": zod.number().int(),
   "fuelLitres": zod.number(),
   "fuelCostCents": zod.number().int(),
+  "operatorTruckQuotes": zod.array(zod.object({
+  "truckId": zod.number().int(),
+  "minimumCents": zod.number().int()
+})).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
   "createdAt": zod.coerce.date()
@@ -395,6 +419,7 @@ export const AcceptBidResponse = zod.object({
   "loadId": zod.number().int(),
   "operatorId": zod.number().int(),
   "operatorName": zod.string(),
+  "truckId": zod.number().int().nullable(),
   "truckClass": zod.string(),
   "truckPayloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string(),
@@ -444,6 +469,10 @@ export const ListJobsResponseItem = zod.object({
   "minimumCents": zod.number().int(),
   "fuelLitres": zod.number(),
   "fuelCostCents": zod.number().int(),
+  "operatorTruckQuotes": zod.array(zod.object({
+  "truckId": zod.number().int(),
+  "minimumCents": zod.number().int()
+})).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
   "createdAt": zod.coerce.date()
@@ -453,6 +482,7 @@ export const ListJobsResponseItem = zod.object({
   "loadId": zod.number().int(),
   "operatorId": zod.number().int(),
   "operatorName": zod.string(),
+  "truckId": zod.number().int().nullable(),
   "truckClass": zod.string(),
   "truckPayloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string(),
@@ -521,6 +551,10 @@ export const ActOnJobResponse = zod.object({
   "minimumCents": zod.number().int(),
   "fuelLitres": zod.number(),
   "fuelCostCents": zod.number().int(),
+  "operatorTruckQuotes": zod.array(zod.object({
+  "truckId": zod.number().int(),
+  "minimumCents": zod.number().int()
+})).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
   "createdAt": zod.coerce.date()
@@ -530,6 +564,7 @@ export const ActOnJobResponse = zod.object({
   "loadId": zod.number().int(),
   "operatorId": zod.number().int(),
   "operatorName": zod.string(),
+  "truckId": zod.number().int().nullable(),
   "truckClass": zod.string(),
   "truckPayloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string(),
@@ -626,6 +661,15 @@ export const GetOperatorProfileResponse = zod.object({
   "plate": zod.string().nullable(),
   "photoUrl": zod.string().nullable(),
   "documents": zod.array(zod.string()),
+  "trucks": zod.array(zod.object({
+  "id": zod.number().int(),
+  "truckClass": zod.string(),
+  "payloadTonnes": zod.number().nullable(),
+  "description": zod.string(),
+  "plate": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "documents": zod.array(zod.string())
+})),
   "approved": zod.boolean()
 })
 
@@ -633,12 +677,14 @@ export const GetOperatorProfileResponse = zod.object({
 /**
  * @summary Submit operator truck and documents for review
  */
+
 export const updateOperatorProfileBodyPayloadTonnesMin = 0.1;
 export const updateOperatorProfileBodyPayloadTonnesMax = 1000;
 
 
 
 export const UpdateOperatorProfileBody = zod.object({
+  "truckId": zod.number().int().min(1).optional(),
   "truckClass": zod.enum(['Light', 'Medium', 'Heavy rigid', 'Semi/interlink', 'Specialist']),
   "payloadTonnes": zod.number().min(updateOperatorProfileBodyPayloadTonnesMin).max(updateOperatorProfileBodyPayloadTonnesMax),
   "truckDescription": zod.string(),
@@ -657,6 +703,15 @@ export const UpdateOperatorProfileResponse = zod.object({
   "payloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string().nullable(),
   "documents": zod.array(zod.string()),
+  "trucks": zod.array(zod.object({
+  "id": zod.number().int(),
+  "truckClass": zod.string(),
+  "payloadTonnes": zod.number().nullable(),
+  "description": zod.string(),
+  "plate": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "documents": zod.array(zod.string())
+})),
   "approved": zod.boolean()
 })
 
@@ -711,6 +766,10 @@ export const ResolveDisputeResponse = zod.object({
   "minimumCents": zod.number().int(),
   "fuelLitres": zod.number(),
   "fuelCostCents": zod.number().int(),
+  "operatorTruckQuotes": zod.array(zod.object({
+  "truckId": zod.number().int(),
+  "minimumCents": zod.number().int()
+})).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
   "createdAt": zod.coerce.date()
@@ -720,6 +779,7 @@ export const ResolveDisputeResponse = zod.object({
   "loadId": zod.number().int(),
   "operatorId": zod.number().int(),
   "operatorName": zod.string(),
+  "truckId": zod.number().int().nullable(),
   "truckClass": zod.string(),
   "truckPayloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string(),
@@ -771,6 +831,15 @@ export const ListOperatorsResponseItem = zod.object({
   "payloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string().nullable(),
   "documents": zod.array(zod.string()),
+  "trucks": zod.array(zod.object({
+  "id": zod.number().int(),
+  "truckClass": zod.string(),
+  "payloadTonnes": zod.number().nullable(),
+  "description": zod.string(),
+  "plate": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "documents": zod.array(zod.string())
+})),
   "approved": zod.boolean()
 })
 export const ListOperatorsResponse = zod.array(ListOperatorsResponseItem)
@@ -797,6 +866,15 @@ export const DecideOperatorResponse = zod.object({
   "payloadTonnes": zod.number().nullable(),
   "truckDescription": zod.string().nullable(),
   "documents": zod.array(zod.string()),
+  "trucks": zod.array(zod.object({
+  "id": zod.number().int(),
+  "truckClass": zod.string(),
+  "payloadTonnes": zod.number().nullable(),
+  "description": zod.string(),
+  "plate": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "documents": zod.array(zod.string())
+})),
   "approved": zod.boolean()
 })
 

@@ -138,6 +138,7 @@ export async function bidView(bid: Bid) {
     loadId: bid.loadId,
     operatorId: bid.operatorId,
     operatorName: operator?.name ?? "Operator",
+    truckId: bid.truckId,
     truckClass: truck?.truckClass ?? "Truck",
     truckPayloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
     truckDescription: bid.truckDescription,

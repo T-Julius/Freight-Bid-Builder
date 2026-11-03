@@ -26,6 +26,21 @@ import { jobView, platformSettings, publicSettings, registeredPayloadTonnes, tra
 
 const router: IRouter = Router();
 
+function operatorTruckView(
+  truck: typeof trucksTable.$inferSelect,
+  classes: Awaited<ReturnType<typeof platformSettings>>["truckClasses"],
+) {
+  return {
+    id: truck.id,
+    truckClass: truck.truckClass,
+    payloadTonnes: registeredPayloadTonnes(truck, classes),
+    description: truck.description,
+    plate: truck.plate,
+    photoUrl: truck.photoUrl,
+    documents: truck.documents,
+  };
+}
+
 router.get("/wallet", async (req, res): Promise<void> => {
   const user = await requireUser(req, res);
   if (!user) return;
@@ -59,8 +74,11 @@ router.post("/wallet/topups", async (req, res): Promise<void> => {
 router.get("/operator/profile", async (req, res): Promise<void> => {
   const user = await requireRole(req, res, ["operator"]);
   if (!user) return;
-  const [truck] = await db.select().from(trucksTable).where(eq(trucksTable.userId, user.id)).limit(1);
-  const settings = await platformSettings();
+  const [trucks, settings] = await Promise.all([
+    db.select().from(trucksTable).where(eq(trucksTable.userId, user.id)).orderBy(trucksTable.createdAt),
+    platformSettings(),
+  ]);
+  const truck = trucks[0];
   res.json(GetOperatorProfileResponse.parse({
     truckClass: truck?.truckClass ?? null,
     payloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
@@ -68,6 +86,7 @@ router.get("/operator/profile", async (req, res): Promise<void> => {
     plate: truck?.plate ?? null,
     photoUrl: truck?.photoUrl ?? null,
     documents: truck?.documents ?? [],
+    trucks: trucks.map((item) => operatorTruckView(item, settings.truckClasses)),
     approved: user.operatorApproved,
   }));
 });
@@ -80,7 +99,16 @@ router.put("/operator/profile", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [existing] = await db.select().from(trucksTable).where(eq(trucksTable.userId, user.id)).limit(1);
+  const existing = parsed.data.truckId
+    ? (await db.select().from(trucksTable).where(and(
+        eq(trucksTable.id, parsed.data.truckId),
+        eq(trucksTable.userId, user.id),
+      )).limit(1))[0]
+    : undefined;
+  if (parsed.data.truckId && !existing) {
+    res.status(404).json({ error: "Registered truck not found." });
+    return;
+  }
   let truck;
   if (existing) {
     [truck] = await db.update(trucksTable).set({
@@ -103,6 +131,10 @@ router.put("/operator/profile", async (req, res): Promise<void> => {
     }).returning();
   }
   await db.update(usersTable).set({ operatorApproved: false }).where(eq(usersTable.id, user.id));
+  const [trucks, settings] = await Promise.all([
+    db.select().from(trucksTable).where(eq(trucksTable.userId, user.id)).orderBy(trucksTable.createdAt),
+    platformSettings(),
+  ]);
   res.json(UpdateOperatorProfileResponse.parse({
     id: user.id,
     name: user.name,
@@ -110,9 +142,10 @@ router.put("/operator/profile", async (req, res): Promise<void> => {
     reliabilityScore: user.reliabilityScore,
     completedJobs: user.completedJobs,
     truckClass: truck?.truckClass ?? null,
-    payloadTonnes: truck?.payloadTonnes ?? parsed.data.payloadTonnes,
+    payloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
     truckDescription: truck?.description ?? null,
     documents: truck?.documents ?? [],
+    trucks: trucks.map((item) => operatorTruckView(item, settings.truckClasses)),
     approved: false,
   }));
 });
@@ -156,7 +189,8 @@ router.get("/admin/operators", async (req, res): Promise<void> => {
   const settings = await platformSettings();
   const operators = await db.select().from(usersTable).where(eq(usersTable.role, "operator")).orderBy(desc(usersTable.createdAt));
   const list = await Promise.all(operators.map(async (operator) => {
-    const [truck] = await db.select().from(trucksTable).where(eq(trucksTable.userId, operator.id)).limit(1);
+    const trucks = await db.select().from(trucksTable).where(eq(trucksTable.userId, operator.id)).orderBy(trucksTable.createdAt);
+    const truck = trucks[0];
     return {
       id: operator.id,
       name: operator.name,
@@ -167,6 +201,7 @@ router.get("/admin/operators", async (req, res): Promise<void> => {
       payloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
       truckDescription: truck?.description ?? null,
       documents: truck?.documents ?? [],
+      trucks: trucks.map((item) => operatorTruckView(item, settings.truckClasses)),
       approved: operator.operatorApproved,
     };
   }));
@@ -190,8 +225,11 @@ router.post("/admin/operators/:id/decision", async (req, res): Promise<void> => 
     res.status(404).json({ error: "Operator not found." });
     return;
   }
-  const [truck] = await db.select().from(trucksTable).where(eq(trucksTable.userId, user.id)).limit(1);
-  const settings = await platformSettings();
+  const [trucks, settings] = await Promise.all([
+    db.select().from(trucksTable).where(eq(trucksTable.userId, user.id)).orderBy(trucksTable.createdAt),
+    platformSettings(),
+  ]);
+  const truck = trucks[0];
   res.json(DecideOperatorResponse.parse({
     id: user.id,
     name: user.name,
@@ -202,6 +240,7 @@ router.post("/admin/operators/:id/decision", async (req, res): Promise<void> => 
     payloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
     truckDescription: truck?.description ?? null,
     documents: truck?.documents ?? [],
+    trucks: trucks.map((item) => operatorTruckView(item, settings.truckClasses)),
     approved: user.operatorApproved,
   }));
 });
