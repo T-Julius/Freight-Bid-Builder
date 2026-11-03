@@ -149,6 +149,8 @@ export interface Bid {
   operatorId: number;
   operatorName: string;
   truckClass: string;
+  /** @nullable */
+  truckPayloadTonnes: number | null;
   truckDescription: string;
   /** @nullable */
   truckPhoto?: string | null;
@@ -165,7 +167,6 @@ export interface BidInput {
   priceCents: number;
   /** @minimum 1 */
   etaHours: number;
-  truckDescription: string;
 }
 
 export interface AcceptBidInput {
@@ -270,9 +271,26 @@ export interface Operator {
   reliabilityScore: number;
   completedJobs: number;
   /** @nullable */
-  truckClass?: string | null;
+  truckClass: string | null;
   /** @nullable */
-  truckDescription?: string | null;
+  payloadTonnes: number | null;
+  /** @nullable */
+  truckDescription: string | null;
+  documents: string[];
+  approved: boolean;
+}
+
+export interface OperatorProfile {
+  /** @nullable */
+  truckClass: string | null;
+  /** @nullable */
+  payloadTonnes: number | null;
+  /** @nullable */
+  truckDescription: string | null;
+  /** @nullable */
+  plate: string | null;
+  /** @nullable */
+  photoUrl: string | null;
   documents: string[];
   approved: boolean;
 }
@@ -290,6 +308,11 @@ export const OperatorProfileInputTruckClass = {
 
 export interface OperatorProfileInput {
   truckClass: OperatorProfileInputTruckClass;
+  /**
+     * @minimum 0.1
+     * @maximum 1000
+     */
+  payloadTonnes: number;
   truckDescription: string;
   plate: string;
   photoUrl?: string;

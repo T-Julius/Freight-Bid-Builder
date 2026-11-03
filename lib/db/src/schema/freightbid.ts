@@ -43,6 +43,7 @@ export const trucksTable = pgTable("freightbid_trucks", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   truckClass: text("truck_class").notNull(),
+  payloadTonnes: real("payload_tonnes"),
   description: text("description").notNull(),
   plate: text("plate").notNull(),
   photoUrl: text("photo_url"),

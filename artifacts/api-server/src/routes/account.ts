@@ -8,6 +8,7 @@ import {
   DecideOperatorParams,
   DecideOperatorResponse,
   GetAdminSummaryResponse,
+  GetOperatorProfileResponse,
   GetPlatformSettingsResponse,
   GetWalletResponse,
   ListDisputesResponse,
@@ -21,7 +22,7 @@ import {
   UpdatePlatformSettingsResponse,
 } from "@workspace/api-zod";
 import { requireRole, requireUser } from "../lib/guards";
-import { jobView, platformSettings, publicSettings, transfer, walletSummary } from "../lib/marketplace";
+import { jobView, platformSettings, publicSettings, registeredPayloadTonnes, transfer, walletSummary } from "../lib/marketplace";
 
 const router: IRouter = Router();
 
@@ -55,6 +56,22 @@ router.post("/wallet/topups", async (req, res): Promise<void> => {
   res.status(201).json(CreateTopUpResponse.parse(await walletSummary(user.id)));
 });
 
+router.get("/operator/profile", async (req, res): Promise<void> => {
+  const user = await requireRole(req, res, ["operator"]);
+  if (!user) return;
+  const [truck] = await db.select().from(trucksTable).where(eq(trucksTable.userId, user.id)).limit(1);
+  const settings = await platformSettings();
+  res.json(GetOperatorProfileResponse.parse({
+    truckClass: truck?.truckClass ?? null,
+    payloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
+    truckDescription: truck?.description ?? null,
+    plate: truck?.plate ?? null,
+    photoUrl: truck?.photoUrl ?? null,
+    documents: truck?.documents ?? [],
+    approved: user.operatorApproved,
+  }));
+});
+
 router.put("/operator/profile", async (req, res): Promise<void> => {
   const user = await requireRole(req, res, ["operator"]);
   if (!user) return;
@@ -68,6 +85,7 @@ router.put("/operator/profile", async (req, res): Promise<void> => {
   if (existing) {
     [truck] = await db.update(trucksTable).set({
       truckClass: parsed.data.truckClass,
+      payloadTonnes: parsed.data.payloadTonnes,
       description: parsed.data.truckDescription,
       plate: parsed.data.plate,
       photoUrl: parsed.data.photoUrl ?? null,
@@ -77,6 +95,7 @@ router.put("/operator/profile", async (req, res): Promise<void> => {
     [truck] = await db.insert(trucksTable).values({
       userId: user.id,
       truckClass: parsed.data.truckClass,
+      payloadTonnes: parsed.data.payloadTonnes,
       description: parsed.data.truckDescription,
       plate: parsed.data.plate,
       photoUrl: parsed.data.photoUrl ?? null,
@@ -91,6 +110,7 @@ router.put("/operator/profile", async (req, res): Promise<void> => {
     reliabilityScore: user.reliabilityScore,
     completedJobs: user.completedJobs,
     truckClass: truck?.truckClass ?? null,
+    payloadTonnes: truck?.payloadTonnes ?? parsed.data.payloadTonnes,
     truckDescription: truck?.description ?? null,
     documents: truck?.documents ?? [],
     approved: false,
@@ -133,6 +153,7 @@ router.get("/admin/summary", async (req, res): Promise<void> => {
 router.get("/admin/operators", async (req, res): Promise<void> => {
   const admin = await requireRole(req, res, ["admin"]);
   if (!admin) return;
+  const settings = await platformSettings();
   const operators = await db.select().from(usersTable).where(eq(usersTable.role, "operator")).orderBy(desc(usersTable.createdAt));
   const list = await Promise.all(operators.map(async (operator) => {
     const [truck] = await db.select().from(trucksTable).where(eq(trucksTable.userId, operator.id)).limit(1);
@@ -143,6 +164,7 @@ router.get("/admin/operators", async (req, res): Promise<void> => {
       reliabilityScore: operator.reliabilityScore,
       completedJobs: operator.completedJobs,
       truckClass: truck?.truckClass ?? null,
+      payloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
       truckDescription: truck?.description ?? null,
       documents: truck?.documents ?? [],
       approved: operator.operatorApproved,
@@ -169,6 +191,7 @@ router.post("/admin/operators/:id/decision", async (req, res): Promise<void> => 
     return;
   }
   const [truck] = await db.select().from(trucksTable).where(eq(trucksTable.userId, user.id)).limit(1);
+  const settings = await platformSettings();
   res.json(DecideOperatorResponse.parse({
     id: user.id,
     name: user.name,
@@ -176,6 +199,7 @@ router.post("/admin/operators/:id/decision", async (req, res): Promise<void> => 
     reliabilityScore: user.reliabilityScore,
     completedJobs: user.completedJobs,
     truckClass: truck?.truckClass ?? null,
+    payloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
     truckDescription: truck?.description ?? null,
     documents: truck?.documents ?? [],
     approved: user.operatorApproved,

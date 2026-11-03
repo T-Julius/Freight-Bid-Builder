@@ -13,9 +13,11 @@ export interface Operator {
   reliabilityScore: number;
   completedJobs: number;
   /** @nullable */
-  truckClass?: string | null;
+  truckClass: string | null;
   /** @nullable */
-  truckDescription?: string | null;
+  payloadTonnes: number | null;
+  /** @nullable */
+  truckDescription: string | null;
   documents: string[];
   approved: boolean;
 }

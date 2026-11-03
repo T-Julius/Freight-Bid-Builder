@@ -29,6 +29,7 @@ export * from './loginInput';
 export * from './notFoundResponse';
 export * from './operator';
 export * from './operatorDecisionInput';
+export * from './operatorProfile';
 export * from './operatorProfileInput';
 export * from './operatorProfileInputTruckClass';
 export * from './platformSettings';

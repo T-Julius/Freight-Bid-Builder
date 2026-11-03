@@ -11,5 +11,4 @@ export interface BidInput {
   priceCents: number;
   /** @minimum 1 */
   etaHours: number;
-  truckDescription: string;
 }

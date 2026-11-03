@@ -1,1 +1,2 @@
 - [FreightBid visual constraints](freightbid-visual-constraints.md) — preserve explicit brand colors and typography when revising or delegating UI work.
+- [FreightBid quality bar](freightbid-quality-bar.md) — verify form/API contracts across role workflows so fixes don’t stop at a single screen.

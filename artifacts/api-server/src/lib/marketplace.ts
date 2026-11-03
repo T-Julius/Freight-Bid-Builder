@@ -12,7 +12,7 @@ import {
   type Job,
   type Load,
 } from "@workspace/db";
-import { DEFAULT_TRUCK_CLASSES } from "./freightMath";
+import { DEFAULT_TRUCK_CLASSES, type TruckClass } from "./freightMath";
 
 export async function platformSettings() {
   let [settings] = await db.select().from(settingsTable).limit(1);
@@ -34,6 +34,14 @@ export function publicSettings(settings: Awaited<ReturnType<typeof platformSetti
     returnShare: settings.returnShare,
     truckClasses: settings.truckClasses.length ? settings.truckClasses : DEFAULT_TRUCK_CLASSES,
   };
+}
+
+export function registeredPayloadTonnes(
+  truck: { truckClass: string; payloadTonnes: number | null } | undefined,
+  classes: TruckClass[],
+): number | null {
+  if (!truck) return null;
+  return truck.payloadTonnes ?? classes.find((entry) => entry.name === truck.truckClass)?.payloadTonnes ?? null;
 }
 
 export async function accountBalanceCents(userId: number, account: string): Promise<number> {
@@ -124,12 +132,14 @@ export async function bidView(bid: Bid) {
   const [truck] = bid.truckId
     ? await db.select().from(trucksTable).where(eq(trucksTable.id, bid.truckId)).limit(1)
     : [];
+  const settings = await platformSettings();
   return {
     id: bid.id,
     loadId: bid.loadId,
     operatorId: bid.operatorId,
     operatorName: operator?.name ?? "Operator",
     truckClass: truck?.truckClass ?? "Truck",
+    truckPayloadTonnes: registeredPayloadTonnes(truck, settings.truckClasses),
     truckDescription: bid.truckDescription,
     truckPhoto: truck?.photoUrl ?? null,
     priceCents: bid.priceCents,

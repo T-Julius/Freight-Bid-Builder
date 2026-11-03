@@ -39,6 +39,7 @@ import type {
   NotFoundResponse,
   Operator,
   OperatorDecisionInput,
+  OperatorProfile,
   OperatorProfileInput,
   PlatformSettings,
   PlatformSettingsInput,
@@ -1567,6 +1568,83 @@ export const useCreateTopUp = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getCreateTopUpMutationOptions(options));
     }
+
+export const getGetOperatorProfileUrl = () => {
+
+
+
+
+  return `/api/operator/profile`
+}
+
+/**
+ * @summary Get the signed-in operator truck profile
+ */
+export const getOperatorProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperatorProfile> => {
+
+  return customFetch<OperatorProfile>(getGetOperatorProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOperatorProfileQueryKey = () => {
+    return [
+    `/api/operator/profile`
+    ] as const;
+    }
+
+
+export const getGetOperatorProfileQueryOptions = <TData = Awaited<ReturnType<typeof getOperatorProfile>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOperatorProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOperatorProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOperatorProfile>>> = ({ signal }) => getOperatorProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOperatorProfile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOperatorProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getOperatorProfile>>>
+export type GetOperatorProfileQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get the signed-in operator truck profile
+ */
+
+export function useGetOperatorProfile<TData = Awaited<ReturnType<typeof getOperatorProfile>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOperatorProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOperatorProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getUpdateOperatorProfileUrl = () => {
 

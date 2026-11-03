@@ -12,6 +12,8 @@ export interface Bid {
   operatorId: number;
   operatorName: string;
   truckClass: string;
+  /** @nullable */
+  truckPayloadTonnes: number | null;
   truckDescription: string;
   /** @nullable */
   truckPhoto?: string | null;

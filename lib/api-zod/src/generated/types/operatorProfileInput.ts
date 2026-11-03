@@ -9,6 +9,11 @@ import type { OperatorProfileInputTruckClass } from './operatorProfileInputTruck
 
 export interface OperatorProfileInput {
   truckClass: OperatorProfileInputTruckClass;
+  /**
+     * @minimum 0.1
+     * @maximum 1000
+     */
+  payloadTonnes: number;
   truckDescription: string;
   plate: string;
   photoUrl?: string;

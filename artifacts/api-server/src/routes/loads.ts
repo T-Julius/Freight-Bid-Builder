@@ -21,7 +21,7 @@ import {
   ListLoadsResponse,
 } from "@workspace/api-zod";
 import { requireRole, requireUser } from "../lib/guards";
-import { bidView, jobView, loadView, platformSettings, transfer, walletSummary } from "../lib/marketplace";
+import { bidView, jobView, loadView, platformSettings, registeredPayloadTonnes, transfer, walletSummary } from "../lib/marketplace";
 import { calculateMinimumOffer, getRoadDistanceKm, riskMultiplier, suggestedTruckClass } from "../lib/freightMath";
 
 const router: IRouter = Router();
@@ -34,14 +34,13 @@ async function loadViewsFor(loads: Array<typeof loadsTable.$inferSelect>, viewer
   return Promise.all(loads.map(async (load) => {
     const view = await loadView(load);
     if (!truck || !settings) return view;
-    const ownIndex = settings.truckClasses.findIndex((entry) => entry.name === truck.truckClass);
-    const targetIndex = settings.truckClasses.findIndex((entry) => entry.name === load.requiredClass);
-    const ownClass = settings.truckClasses[ownIndex];
-    if (!ownClass || ownIndex < Math.max(0, targetIndex - 1) || ownClass.payloadTonnes < load.weightTonnes) return view;
+    const ownClass = settings.truckClasses.find((entry) => entry.name === truck.truckClass);
+    const payloadTonnes = registeredPayloadTonnes(truck, settings.truckClasses);
+    if (!ownClass || payloadTonnes === null || payloadTonnes < load.weightTonnes) return view;
     const estimate = calculateMinimumOffer({
       distanceKm: load.distanceKm,
       weightTonnes: load.weightTonnes,
-      truckClass: ownClass,
+      truckClass: { ...ownClass, payloadTonnes },
       dieselCentsPerLitre: settings.dieselPriceCentsPerLitre,
       roadFactor: settings.roadFactor,
       returnShare: settings.returnShare,
@@ -49,6 +48,22 @@ async function loadViewsFor(loads: Array<typeof loadsTable.$inferSelect>, viewer
     });
     return { ...view, ...estimate };
   }));
+}
+
+async function onlyLoadsForRegisteredTruck(loads: Array<typeof loadsTable.$inferSelect>, viewer: { id: number; role: string }) {
+  if (viewer.role !== "operator") return loads;
+  const [truck] = await db.select().from(trucksTable).where(eq(trucksTable.userId, viewer.id)).limit(1);
+  const settings = await platformSettings();
+  const payloadTonnes = registeredPayloadTonnes(truck, settings.truckClasses);
+  if (payloadTonnes === null) return [];
+  return loads.filter((load) => load.weightTonnes <= payloadTonnes);
+}
+
+async function registeredTruckCanCarry(userId: number, weightTonnes: number) {
+  const [truck] = await db.select().from(trucksTable).where(eq(trucksTable.userId, userId)).limit(1);
+  const settings = await platformSettings();
+  const payloadTonnes = registeredPayloadTonnes(truck, settings.truckClasses);
+  return payloadTonnes !== null && payloadTonnes >= weightTonnes;
 }
 
 async function expireLoadBids(loadId: number): Promise<void> {
@@ -84,10 +99,11 @@ router.get("/dashboard", async (req, res): Promise<void> => {
     .select({ count: sql<number>`count(*)` })
     .from(bidsTable)
     .where(and(eq(bidsTable.operatorId, user.id), eq(bidsTable.status, "open")));
-  const recentLoads = await loadViewsFor(loads.slice(0, 4), user);
+  const visibleLoads = await onlyLoadsForRegisteredTruck(loads, user);
+  const recentLoads = await loadViewsFor(visibleLoads.slice(0, 4), user);
   const wallet = await walletSummary(user.id);
   res.json(GetDashboardResponse.parse({
-    openLoads: loads.filter((load) => load.status === "bidding").length,
+    openLoads: visibleLoads.filter((load) => load.status === "bidding").length,
     activeJobs,
     completedJobs,
     pendingBids: Number(pendingBids?.count ?? 0),
@@ -105,7 +121,8 @@ router.get("/loads", async (req, res): Promise<void> => {
     : user.role === "shipper"
       ? await db.select().from(loadsTable).where(eq(loadsTable.shipperId, user.id)).orderBy(desc(loadsTable.createdAt))
       : await db.select().from(loadsTable).where(eq(loadsTable.status, "bidding")).orderBy(desc(loadsTable.createdAt));
-  res.json(ListLoadsResponse.parse(await loadViewsFor(loads, user)));
+  const visibleLoads = await onlyLoadsForRegisteredTruck(loads, user);
+  res.json(ListLoadsResponse.parse(await loadViewsFor(visibleLoads, user)));
 });
 
 router.post("/loads/quote", async (req, res): Promise<void> => {
@@ -222,6 +239,10 @@ router.get("/loads/:id", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Load not found." });
     return;
   }
+  if (user.role === "operator" && !(await registeredTruckCanCarry(user.id, load.weightTonnes))) {
+    res.status(404).json({ error: "This load is not available for your registered truck capacity." });
+    return;
+  }
   const [view] = await loadViewsFor([load], user);
   res.json(GetLoadResponse.parse(view));
 });
@@ -237,6 +258,10 @@ router.get("/loads/:id/bids", async (req, res): Promise<void> => {
   const [load] = await db.select().from(loadsTable).where(eq(loadsTable.id, params.data.id)).limit(1);
   if (!load || (user.role === "shipper" && load.shipperId !== user.id)) {
     res.status(404).json({ error: "Load not found." });
+    return;
+  }
+  if (user.role === "operator" && !(await registeredTruckCanCarry(user.id, load.weightTonnes))) {
+    res.status(404).json({ error: "This load is not available for your registered truck capacity." });
     return;
   }
   await expireLoadBids(load.id);
@@ -273,17 +298,16 @@ router.post("/loads/:id/bids", async (req, res): Promise<void> => {
   }
   const settings = await platformSettings();
   const classes = settings.truckClasses.length ? settings.truckClasses : [];
-  const ownIndex = classes.findIndex((entry) => entry.name === truck.truckClass);
-  const targetIndex = classes.findIndex((entry) => entry.name === load.requiredClass);
-  const ownClass = classes[ownIndex];
-  if (!ownClass || ownIndex < Math.max(0, targetIndex - 1) || ownClass.payloadTonnes < load.weightTonnes) {
+  const ownClass = classes.find((entry) => entry.name === truck.truckClass);
+  const payloadTonnes = registeredPayloadTonnes(truck, classes);
+  if (!ownClass || payloadTonnes === null || payloadTonnes < load.weightTonnes) {
     res.status(400).json({ error: `Your ${truck.truckClass} truck is not eligible for this load.` });
     return;
   }
   const estimate = calculateMinimumOffer({
     distanceKm: load.distanceKm,
     weightTonnes: load.weightTonnes,
-    truckClass: ownClass,
+    truckClass: { ...ownClass, payloadTonnes },
     dieselCentsPerLitre: settings.dieselPriceCentsPerLitre,
     roadFactor: settings.roadFactor,
     returnShare: settings.returnShare,
@@ -315,7 +339,7 @@ router.post("/loads/:id/bids", async (req, res): Promise<void> => {
         loadId: load.id,
         operatorId: user.id,
         truckId: truck.id,
-        truckDescription: parsed.data.truckDescription,
+        truckDescription: truck.description,
         priceCents: parsed.data.priceCents,
         etaHours: parsed.data.etaHours,
         commissionCents,

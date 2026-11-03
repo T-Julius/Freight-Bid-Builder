@@ -63,6 +63,7 @@ export async function ensureFreightBidSeed(): Promise<void> {
         await db.insert(trucksTable).values({
           userId: user.id,
           truckClass: account.className,
+          payloadTonnes: DEFAULT_TRUCK_CLASSES.find((truckClass) => truckClass.name === account.className)?.payloadTonnes ?? null,
           description: `${account.className} freight truck`,
           plate: account.email === "op1@demo.test" ? "AFD 2481" : account.email === "op2@demo.test" ? "ACD 9082" : "AEB 1544",
           documents: ["Demo operator documents"],

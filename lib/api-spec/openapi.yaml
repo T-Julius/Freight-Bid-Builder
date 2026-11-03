@@ -344,6 +344,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/Wallet"
   /operator/profile:
+    get:
+      operationId: getOperatorProfile
+      tags: [auth]
+      summary: Get the signed-in operator truck profile
+      responses:
+        "200":
+          description: Operator profile loaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperatorProfile"
     put:
       operationId: updateOperatorProfile
       tags: [auth]
@@ -677,6 +688,7 @@ components:
         operatorId: { type: integer }
         operatorName: { type: string }
         truckClass: { type: string }
+        truckPayloadTonnes: { type: ["number", "null"] }
         truckDescription: { type: string }
         truckPhoto: { type: ["string", "null"] }
         priceCents: { type: integer }
@@ -685,14 +697,13 @@ components:
         completedJobs: { type: integer }
         status: { type: string }
         createdAt: { type: string, format: date-time }
-      required: [id, loadId, operatorId, operatorName, truckClass, truckDescription, priceCents, etaHours, reliabilityScore, completedJobs, status, createdAt]
+      required: [id, loadId, operatorId, operatorName, truckClass, truckPayloadTonnes, truckDescription, priceCents, etaHours, reliabilityScore, completedJobs, status, createdAt]
     BidInput:
       type: object
       properties:
         priceCents: { type: integer, minimum: 0 }
         etaHours: { type: integer, minimum: 1 }
-        truckDescription: { type: string }
-      required: [priceCents, etaHours, truckDescription]
+      required: [priceCents, etaHours]
     AcceptBidInput:
       type: object
       properties:
@@ -773,19 +784,32 @@ components:
         reliabilityScore: { type: integer }
         completedJobs: { type: integer }
         truckClass: { type: ["string", "null"] }
+        payloadTonnes: { type: ["number", "null"] }
         truckDescription: { type: ["string", "null"] }
         documents: { type: array, items: { type: string } }
         approved: { type: boolean }
-      required: [id, name, email, reliabilityScore, completedJobs, documents, approved]
+      required: [id, name, email, reliabilityScore, completedJobs, truckClass, payloadTonnes, truckDescription, documents, approved]
+    OperatorProfile:
+      type: object
+      properties:
+        truckClass: { type: ["string", "null"] }
+        payloadTonnes: { type: ["number", "null"] }
+        truckDescription: { type: ["string", "null"] }
+        plate: { type: ["string", "null"] }
+        photoUrl: { type: ["string", "null"] }
+        documents: { type: array, items: { type: string } }
+        approved: { type: boolean }
+      required: [truckClass, payloadTonnes, truckDescription, plate, photoUrl, documents, approved]
     OperatorProfileInput:
       type: object
       properties:
         truckClass: { type: string, enum: [Light, Medium, Heavy rigid, Semi/interlink, Specialist] }
+        payloadTonnes: { type: number, minimum: 0.1, maximum: 1000 }
         truckDescription: { type: string }
         plate: { type: string }
         photoUrl: { type: string }
         documents: { type: array, items: { type: string } }
-      required: [truckClass, truckDescription, plate, documents]
+      required: [truckClass, payloadTonnes, truckDescription, plate, documents]
     Dispute:
       type: object
       properties:
