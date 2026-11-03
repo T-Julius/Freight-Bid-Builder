@@ -214,9 +214,8 @@ function AuthPage() {
     const form = new FormData(event.currentTarget);
     const email = String(form.get('email'));
     const password = String(form.get('password'));
-    const done = (response: { user: { role: string } }) => {
-      qc.clear();
-      qc.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+    const done = (response: { user: User }) => {
+      qc.setQueryData(getGetCurrentUserQueryKey(), { user: response.user });
       setLocation(response.user.role === 'admin' ? '/admin' : '/');
     };
     const fail = (reason: unknown) => setError(reason instanceof Error ? reason.message : 'We could not sign you in. Try again.');
