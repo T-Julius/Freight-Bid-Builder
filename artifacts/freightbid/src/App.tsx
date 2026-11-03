@@ -121,25 +121,31 @@ function Router() {
   const user = current.data?.user;
   const logout = useLogoutAccount();
   const [location, setLocation] = useLocation();
+  const [logoutError, setLogoutError] = useState('');
   const [dark, setDark] = useState(() => localStorage.getItem('freightbid-theme') === 'dark');
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
     localStorage.setItem('freightbid-theme', dark ? 'dark' : 'light');
   }, [dark]);
-  const doLogout = () => logout.mutate(undefined, {
-    onSuccess: () => {
-      queryClient.setQueryData(getGetCurrentUserQueryKey(), undefined);
-      setLocation('/');
-    },
-  });
+  const doLogout = () => {
+    setLogoutError('');
+    logout.mutate(undefined, {
+      onSuccess: () => {
+        queryClient.clear();
+        setLocation('/');
+      },
+      onError: () => setLogoutError('Could not sign out. Please try again.'),
+    });
+  };
   if (current.isLoading) return <LoadingScreen />;
   if (!user) return <AuthPage />;
   return (
-    <AppFrame user={user} location={location} dark={dark} onTheme={() => setDark(!dark)} onLogout={doLogout}>
+    <AppFrame user={user} location={location} dark={dark} onTheme={() => setDark(!dark)} onLogout={doLogout} logoutPending={logout.isPending} logoutError={logoutError}>
       <Switch>
-        <Route path="/" component={() => <HomePage user={user} />} />
+        <Route path="/" component={() => user.role === 'admin' ? <AdminPage /> : <HomePage user={user} />} />
         <Route path="/loads/new" component={() => <NewLoadPage />} />
         <Route path="/loads/:id" component={() => <LoadDetailsPage user={user} />} />
+        <Route path="/admin/loads" component={AdminLoadsPage} />
         <Route path="/jobs" component={() => <JobsPage user={user} />} />
         <Route path="/wallet" component={WalletPage} />
         <Route path="/profile" component={() => <ProfilePage user={user} />} />
@@ -150,12 +156,12 @@ function Router() {
   );
 }
 
-function AppFrame({ user, location, dark, onTheme, onLogout, children }: {
-  user: User; location: string; dark: boolean; onTheme: () => void; onLogout: () => void; children: ReactNode;
+function AppFrame({ user, location, dark, onTheme, onLogout, logoutPending, logoutError, children }: {
+  user: User; location: string; dark: boolean; onTheme: () => void; onLogout: () => void; logoutPending: boolean; logoutError: string; children: ReactNode;
 }) {
   const isAdmin = user.role === 'admin';
   const items = isAdmin
-    ? [{ href: '/admin', label: 'Overview', icon: Gauge }, { href: '/profile', label: 'Account', icon: Users }]
+    ? [{ href: '/admin', label: 'Overview', icon: Gauge }, { href: '/admin/loads', label: 'Loads', icon: Package }, { href: '/profile', label: 'Account', icon: Users }]
     : user.role === 'shipper'
       ? [{ href: '/', label: 'Home', icon: House }, { href: '/loads/new', label: 'Post load', icon: Plus }, { href: '/jobs', label: 'Jobs', icon: BriefcaseBusiness }, { href: '/wallet', label: 'Wallet', icon: WalletCards }, { href: '/profile', label: 'Profile', icon: Users }]
       : [{ href: '/', label: 'Find loads', icon: Compass }, { href: '/jobs', label: 'Jobs', icon: BriefcaseBusiness }, { href: '/wallet', label: 'Wallet', icon: WalletCards }, { href: '/profile', label: 'Profile', icon: Users }];
@@ -171,13 +177,13 @@ function AppFrame({ user, location, dark, onTheme, onLogout, children }: {
           <button className="icon-button theme-toggle" onClick={onTheme} aria-label="Switch theme" data-testid="button-theme">
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          <button className="icon-button logout-button" onClick={onLogout} aria-label="Sign out" data-testid="button-logout"><LogOut size={18} /></button>
+          <button className="button button-outline logout-button" onClick={onLogout} aria-label="Sign out" disabled={logoutPending} data-testid="button-logout"><LogOut size={16} />{logoutPending ? 'Signing out…' : 'Sign out'}</button>
           <Link href="/profile" className="user-chip" data-testid="link-profile">
             <span className="avatar">{user.name.slice(0, 1).toUpperCase()}</span><span>{greetingName(user.name)}</span>
           </Link>
         </div>
       </header>
-      <main className="main-content">{children}</main>
+      <main className="main-content">{logoutError && <div className="inline-error page-error" role="alert">{logoutError}</div>}{children}</main>
       <nav className="bottom-nav" aria-label="Main navigation">
         {items.map(({ href, label, icon: Icon }) => (
           <Link href={href} key={href} className={`nav-item ${location === href || (href === '/' && location.startsWith('/loads/') && location !== '/loads/new') ? 'active' : ''}`} data-testid={`link-nav-${label.toLowerCase().replace(' ', '-')}`}>
@@ -208,9 +214,10 @@ function AuthPage() {
     const form = new FormData(event.currentTarget);
     const email = String(form.get('email'));
     const password = String(form.get('password'));
-    const done = () => {
+    const done = (response: { user: { role: string } }) => {
+      qc.clear();
       qc.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-      setLocation('/');
+      setLocation(response.user.role === 'admin' ? '/admin' : '/');
     };
     const fail = (reason: unknown) => setError(reason instanceof Error ? reason.message : 'We could not sign you in. Try again.');
     if (mode === 'login') login.mutate({ data: { email, password } }, { onSuccess: done, onError: fail });
@@ -444,10 +451,10 @@ function LoadDetailsPage({ user }: { user: User }) {
       <div className="overview-facts"><span><Package size={16} /> {load.category}</span><span><Truck size={16} /> {load.weightTonnes} tonnes</span><span><Banknote size={16} /> Offer {money(load.offerCents)}</span><span><Activity size={16} /> {load.bidCount} bids</span></div>
       {load.photos?.length > 0 && <div className="stored-photo-grid">{load.photos.map((path, index) => <img key={`${path}-${index}`} src={storagePhotoUrl(path)} alt={`Freight photo ${index + 1}`} loading="lazy" />)}</div>}
     </section>
-    <div className="section-heading bids-heading"><div><span className="eyebrow">OPEN COMPETITION</span><h2>{isOwner ? 'Operator bids' : 'Your offer'}</h2></div><span className="refresh-note"><span className="live-dot" /> Live</span></div>
+    <div className="section-heading bids-heading"><div><span className="eyebrow">OPEN COMPETITION</span><h2>{isOwner || user.role === 'admin' ? 'Operator offers' : 'Your offer'}</h2></div><span className="refresh-note"><span className="live-dot" /> Live</span></div>
     {accepted && <div className="success-banner"><CheckCircle2 size={18} /> {accepted} <Link href="/jobs">View job</Link></div>}
     {bidError && <div className="inline-error page-error" role="alert">{bidError}</div>}
-    {bidsQuery.isLoading ? <SkeletonList /> : bidsQuery.isError ? <QueryError text="Bids could not be refreshed." retry={() => bidsQuery.refetch()} /> : bidsQuery.data?.length ? <div className="bid-list">{bidsQuery.data.map(bid => <article className="bid-card" key={bid.id} data-testid={`card-bid-${bid.id}`}><div className="bid-card-main">{bid.truckPhoto ? <img className="bid-truck-photo" src={storagePhotoUrl(bid.truckPhoto)} alt={`${bid.operatorName}'s truck`} loading="lazy" /> : <span className="avatar avatar-truck">{bid.operatorName.slice(0, 1)}</span>}<div className="bid-name"><b>{bid.operatorName}</b><span>{bid.truckClass} · {bid.truckPayloadTonnes ?? '—'} t payload · {bid.truckDescription}</span><small><BadgeCheck size={13} /> {bid.reliabilityScore}% reliability · {bid.completedJobs} completed</small></div><div className="bid-price"><strong className="mono">{money(bid.priceCents)}</strong><span>ETA {bid.etaHours}h</span></div></div>{isOwner && <button className="button button-primary button-full bid-accept" disabled={acceptBid.isPending} onClick={() => chooseBid(bid.id)} data-testid={`button-accept-bid-${bid.id}`}><Check size={16} /> Accept operator</button>}</article>)}</div> : <EmptyState icon={<BriefcaseBusiness />} title="No bids yet" text="Operators are reviewing this route. New offers appear here as they arrive." />}
+    {bidsQuery.isLoading ? <SkeletonList /> : bidsQuery.isError ? <QueryError text="Bids could not be refreshed." retry={() => bidsQuery.refetch()} /> : bidsQuery.data?.length ? <div className="bid-list">{bidsQuery.data.map(bid => <article className="bid-card" key={bid.id} data-testid={`card-bid-${bid.id}`}><div className="bid-card-main">{bid.truckPhoto ? <img className="bid-truck-photo" src={storagePhotoUrl(bid.truckPhoto)} alt={`${bid.operatorName}'s truck`} loading="lazy" /> : <span className="avatar avatar-truck">{bid.operatorName.slice(0, 1)}</span>}<div className="bid-name"><b>{bid.operatorName}</b><span>{bid.truckClass} · {bid.truckPayloadTonnes ?? '—'} t payload · {bid.truckDescription}</span><small><BadgeCheck size={13} /> {bid.reliabilityScore}% reliability · {bid.completedJobs} completed</small></div><div className="bid-price"><strong className="mono">{money(bid.priceCents)}</strong><span>ETA {bid.etaHours}h</span><span className={`status-pill ${statusTone(bid.status)}`}>{bid.status.replaceAll('_', ' ')}</span></div></div>{isOwner && load.status === 'bidding' && bid.status === 'open' && <button className="button button-primary button-full bid-accept" disabled={acceptBid.isPending} onClick={() => chooseBid(bid.id)} data-testid={`button-accept-bid-${bid.id}`}><Check size={16} /> Accept operator</button>}</article>)}</div> : <EmptyState icon={<BriefcaseBusiness />} title="No bids yet" text="Operators are reviewing this route. New offers appear here as they arrive." />}
     {!isOwner && user.role === 'operator' && load.status === 'bidding' && <form onSubmit={submitBid} className="form-card form-stack bid-form">
       <div className="form-section-title"><span className="step-number">+</span><div><h2>Make your offer</h2><p>Put forward a competitive price and arrival estimate.</p></div></div>
       <Field label="Registered truck"><select name="truckId" value={selectedTruck?.id ? String(selectedTruck.id) : ''} onChange={event => setSelectedBidTruckId(event.target.value)} required data-testid="select-bid-truck"><option value="" disabled>Select a truck that can carry this load</option>{compatibleTrucks.map(truck => <option key={truck.id} value={truck.id}>{truck.plate} · {truck.description} · {truck.payloadTonnes} t</option>)}</select><small className="field-hint">Only trucks with enough registered payload are available for this load.</small></Field>
@@ -637,6 +644,19 @@ function ProfilePage({ user }: { user: User }) {
     </>}
     {user.role !== 'admin' && <section className="wallet-mini"><div><WalletCards size={18} /><span>Wallet available</span></div><strong className="mono">{money(wallet.data?.availableCents)}</strong><Link href="/wallet"><ChevronRight size={18} /></Link></section>}
     <section className="content-section"><div className="section-heading"><div><span className="eyebrow">NETWORK STANDING</span><h2>Built on follow-through</h2></div></div><div className="trust-panel"><ShieldCheck size={24} /><p>Your reliability score reflects completed deliveries and verified activity across the FreightBid network.</p><strong>{dash.data?.reliabilityScore ?? user.reliabilityScore}<small> / 100</small></strong></div></section>
+  </div>;
+}
+
+function AdminLoadsPage() {
+  const loads = useListLoads({ query: { queryKey: getListLoadsQueryKey(), refetchInterval: 5000 } });
+  if (loads.isLoading) return <PageLoading />;
+  if (loads.isError) return <QueryError text="Marketplace loads could not load." retry={() => loads.refetch()} />;
+  return <div className="page">
+    <div className="page-heading"><div><span className="eyebrow">FREIGHTBID / ADMINISTRATION</span><h1>Loads & offers.</h1><p>Review posted freight and open each load to inspect operator bids.</p></div></div>
+    <section className="content-section">
+      <div className="section-heading"><div><span className="eyebrow">MARKETPLACE</span><h2>All posted loads</h2></div><span className="refresh-note"><span className="live-dot" /> Refreshes every 5 sec</span></div>
+      {loads.data?.length ? <div className="load-list">{loads.data.map(load => <LoadCard key={load.id} load={load} />)}</div> : <EmptyState icon={<Package />} title="No demo loads yet" text="Development accounts receive sample loads when the API starts. Shippers can also post a load to test the flow." />}
+    </section>
   </div>;
 }
 

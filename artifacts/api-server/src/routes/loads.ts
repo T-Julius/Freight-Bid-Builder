@@ -285,10 +285,12 @@ router.get("/loads/:id/bids", async (req, res): Promise<void> => {
     return;
   }
   await expireLoadBids(load.id);
+  const bidFilters = [eq(bidsTable.loadId, load.id)];
+  if (user.role === "operator") bidFilters.push(eq(bidsTable.operatorId, user.id));
   const bids = await db
     .select()
     .from(bidsTable)
-    .where(and(eq(bidsTable.loadId, load.id), eq(bidsTable.status, "open")))
+    .where(and(...bidFilters))
     .orderBy(desc(sql`(SELECT reliability_score FROM freightbid_users WHERE id = ${bidsTable.operatorId})`));
   res.json(ListLoadBidsResponse.parse(await Promise.all(bids.map((bid) => bidView(bid)))));
 });

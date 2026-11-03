@@ -98,7 +98,7 @@ export async function loadView(load: Load) {
   const [countRow] = await db
     .select({ count: sql<number>`count(*)` })
     .from(bidsTable)
-    .where(and(eq(bidsTable.loadId, load.id), eq(bidsTable.status, "open")));
+    .where(eq(bidsTable.loadId, load.id));
   return {
     id: load.id,
     shipperId: load.shipperId,

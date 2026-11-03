@@ -394,6 +394,7 @@ button { cursor: pointer; }
 .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4b9b70; box-shadow: 0 0 0 3px rgba(75,155,112,.13); flex: none; }
 .icon-button { width: 40px; height: 40px; border: 1px solid hsl(var(--border)); color: hsl(var(--foreground)); background: transparent; border-radius: 50%; display: grid; place-items: center; }
 .icon-button:hover { background: hsl(var(--muted)); }
+.logout-button { min-height: 38px; padding: 0 11px; font-size: 12px; white-space: nowrap; }
 .user-chip { color: hsl(var(--foreground)); text-decoration: none; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
 .avatar { width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 50%; background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); font-weight: 700; flex: none; text-transform: uppercase; }
 .main-content { width: min(100%, 1150px); margin: 0 auto; padding: 34px clamp(18px, 5vw, 64px) 54px; }
