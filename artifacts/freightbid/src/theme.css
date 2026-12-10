@@ -1,0 +1,176 @@
+/* FreightBid visual theme: deep navy surfaces with an orange accent.
+   Loaded after index.css, so these rules take precedence. */
+
+:root {
+  --fb-navy: #0e2c4c;
+  --fb-navy-2: #153a60;
+  --fb-navy-3: #1d4a75;
+  --fb-orange: #f57c1f;
+  --fb-orange-dark: #db6a10;
+  --background: 214 30% 96%;
+  --foreground: 211 45% 14%;
+  --border: 214 22% 87%;
+  --card: 0 0% 100%;
+  --card-border: 214 22% 87%;
+  --primary: 26 91% 54%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 211 69% 18%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 214 28% 93%;
+  --muted-foreground: 213 14% 44%;
+  --accent: 26 100% 95%;
+  --accent-foreground: 24 80% 36%;
+  --ring: 26 91% 54%;
+  --input: 214 22% 84%;
+  --radius: 0.875rem;
+}
+.dark {
+  --background: 212 55% 9%;
+  --foreground: 210 30% 95%;
+  --border: 211 40% 22%;
+  --card: 211 55% 14%;
+  --card-border: 211 40% 22%;
+  --primary: 26 91% 56%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 26 91% 60%;
+  --muted: 211 45% 18%;
+  --muted-foreground: 212 20% 68%;
+  --accent: 211 45% 20%;
+  --accent-foreground: 26 95% 70%;
+  --input: 211 40% 26%;
+}
+
+body { font-family: var(--app-font-sans); }
+
+/* Brand */
+.brand { font-family: var(--app-font-sans); font-size: 21px; font-weight: 800; letter-spacing: -.6px; line-height: 1; }
+.brand small { display: none; }
+.brand-accent { color: hsl(var(--primary)); }
+.brand-mark { background: var(--fb-orange); color: #fff; border-radius: 12px; }
+
+/* Buttons */
+.button { border-radius: 14px; font-size: 14px; }
+.button-primary { background: var(--fb-orange); color: #fff; box-shadow: 0 8px 18px -8px rgba(245,124,31,.7); }
+.button-primary:hover { background: var(--fb-orange-dark); }
+.button-outline { border-color: hsl(var(--border)); background: hsl(var(--card)); }
+
+/* Header: navy band with rounded lower edge, like a native app header */
+.topbar { background: var(--fb-navy); border-bottom: 0; color: #fff; border-radius: 0 0 22px 22px; box-shadow: 0 10px 24px -16px rgba(14,44,76,.8); }
+.topbar .brand { color: #fff; }
+.topbar .icon-button { border-color: rgba(255,255,255,.18); color: #fff; }
+.topbar .icon-button:hover { background: rgba(255,255,255,.08); }
+.topbar .logout-button { background: transparent; border-color: rgba(255,255,255,.18); color: #fff; }
+.topbar .logout-button:hover { background: rgba(255,255,255,.08); }
+.topbar .user-chip { color: #fff; }
+.topbar .avatar { background: var(--fb-orange); color: #fff; }
+.region-tag { color: rgba(255,255,255,.7); }
+
+/* Page headings */
+.eyebrow { color: hsl(var(--primary)); font-family: var(--app-font-sans); font-weight: 700; letter-spacing: .6px; }
+.page-heading h1 { font-family: var(--app-font-sans); letter-spacing: -1px; }
+.section-heading h2, .form-section-title h2 { font-family: var(--app-font-sans); letter-spacing: -.4px; }
+
+/* Home banner */
+.hero-strip { background: linear-gradient(135deg, var(--fb-navy) 0%, var(--fb-navy-3) 100%); border-radius: 22px; min-height: 186px; }
+.hero-strip:after { border-color: rgba(245,124,31,.25); box-shadow: 0 0 0 34px rgba(245,124,31,.05), 0 0 0 75px rgba(255,255,255,.025); }
+.hero-strip h2 { font-family: var(--app-font-sans); max-width: 62%; }
+.hero-strip p { color: #c8d5e3; max-width: 60%; }
+.hero-truck { position: absolute; right: 8px; bottom: 50px; width: 42%; max-width: 250px; z-index: 0; filter: drop-shadow(0 10px 14px rgba(0,0,0,.35)); }
+.live-badge { background: rgba(245,124,31,.16); color: #ffc795; }
+.live-badge .live-dot { background: var(--fb-orange); box-shadow: 0 0 0 3px rgba(245,124,31,.2); }
+.hero-bottom { color: #c8d5e3; }
+
+/* Metrics */
+.metric-card { border: 0; border-radius: 18px; box-shadow: 0 1px 2px rgba(14,44,76,.06), 0 8px 20px -14px rgba(14,44,76,.25); }
+.metric-icon { background: hsl(var(--accent)); color: var(--fb-orange); border-radius: 14px; }
+.metric-card strong { font-family: var(--app-font-sans); }
+
+/* Load cards: price first, route card underneath */
+.load-card { border: 0; border-radius: 20px; padding: 16px 16px 12px; box-shadow: 0 1px 2px rgba(14,44,76,.06), 0 10px 24px -16px rgba(14,44,76,.35); }
+.load-card:hover { border-color: transparent; transform: translateY(-2px); }
+.load-card-head { align-items: flex-start; }
+.load-card-head .route-distance, .load-card-foot .load-price { display: none; }
+.load-card-price strong { display: block; font: 800 26px/1 var(--app-font-sans); letter-spacing: -.8px; color: hsl(var(--foreground)); }
+.load-card-price small { display: block; margin-top: 6px; color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 600; }
+.route-points { background: hsl(var(--muted)); border-radius: 16px; padding: 12px 12px; margin: 14px 0 12px; }
+.route-stop b { font-family: var(--app-font-sans); font-size: 14px; }
+.stop-dot { background: var(--fb-navy); box-shadow: 0 0 0 4px hsl(var(--card)); }
+.dark .stop-dot { background: #8fb3d9; }
+.stop-dot.dropoff { background: var(--fb-orange); box-shadow: 0 0 0 4px hsl(var(--card)); }
+.route-dash { border-top: 2px dotted var(--fb-orange); }
+.load-card-foot { border-top: 0; padding-top: 2px; font-size: 12px; }
+.bid-count { color: var(--fb-orange); font-weight: 700; }
+
+/* Status pills */
+.status-pill { font-family: var(--app-font-sans); font-weight: 700; padding: 6px 11px; }
+.tone-amber { background: hsl(26 100% 93%); color: hsl(24 80% 36%); }
+
+/* Load details: big price block */
+.load-overview { border: 0; border-radius: 22px; box-shadow: 0 10px 28px -18px rgba(14,44,76,.4); }
+.load-price-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid hsl(var(--border)); }
+.load-price-hero small { display: block; color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 700; letter-spacing: .6px; }
+.load-price-hero strong { display: block; font: 800 34px/1.05 var(--app-font-sans); letter-spacing: -1px; margin: 4px 0; color: hsl(var(--foreground)); }
+.load-price-hero span:not(.status-pill) { color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 600; }
+
+/* Forms */
+input, select, textarea { border-radius: 14px !important; }
+.form-card, .card-surface { border-radius: 22px; }
+.quote-breakdown { background: var(--fb-navy); color: #fff; border: 0; border-radius: 18px; }
+.quote-breakdown small, .quote-breakdown span { color: #c8d5e3; }
+.quote-breakdown strong { color: #ffb070; }
+.step-number { background: hsl(var(--accent)); color: var(--fb-orange); }
+
+/* Floating pill navigation (phones and tablets) */
+@media (max-width: 849px) {
+  .app-shell { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .bottom-nav { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(calc(100% - 28px), 430px); min-height: 64px; padding: 8px; gap: 4px; border: 0; border-radius: 999px; background: var(--fb-navy); box-shadow: 0 14px 30px -12px rgba(14,44,76,.75); align-items: center; }
+  .nav-item { flex: 0 0 auto; min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 999px; color: rgba(255,255,255,.72); flex-direction: row; gap: 7px; font-size: 13px; font-weight: 700; }
+  .nav-item span { display: none; }
+  .nav-item.active { background: var(--fb-orange); color: #fff; flex: 1 1 auto; justify-content: center; }
+  .nav-item.active span { display: inline; }
+  .nav-item.active:before { display: none; }
+  .bottom-nav { justify-content: space-between; }
+}
+
+/* Desktop: navy navigation strip under the header */
+@media (min-width: 850px) {
+  .topbar { border-radius: 0; }
+  .bottom-nav { background: var(--fb-navy-2); border-bottom: 0; top: 68px; }
+  .nav-item { color: rgba(255,255,255,.7); }
+  .nav-item.active { color: #fff; }
+  .nav-item.active:before { background: var(--fb-orange); height: 3px; }
+}
+
+/* Sign-in page */
+.auth-story { background: linear-gradient(160deg, var(--fb-navy) 0%, var(--fb-navy-3) 100%); }
+.story-copy h1 { font-family: var(--app-font-sans); letter-spacing: -1.6px; }
+.story-copy h1 em { color: var(--fb-orange); font-style: normal; }
+.story-copy .eyebrow { color: #ffb070; }
+.auth-tabs button.selected { color: var(--fb-orange); border-color: var(--fb-orange); }
+@media (max-width: 680px) {
+  .auth-story { border-radius: 0 0 28px 28px; min-height: 250px; height: 30vh; }
+  .story-copy h1 { font-size: 38px; }
+  .auth-panel { margin-top: -18px; }
+  .auth-card { background: hsl(var(--card)); border-radius: 24px; padding: 22px 18px; box-shadow: 0 16px 34px -22px rgba(14,44,76,.5); }
+}
+
+/* Welcome screen */
+.welcome { position: relative; min-height: 100dvh; overflow: hidden; color: #fff; display: flex; flex-direction: column; background: var(--fb-navy); }
+.welcome-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.welcome-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,35,64,.55) 0%, rgba(11,35,64,0) 30%, rgba(11,35,64,0) 52%, rgba(11,35,64,.92) 78%, #0b2340 100%); }
+.welcome-brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: calc(22px + env(safe-area-inset-top)) 24px 0; font-size: 22px; font-weight: 800; letter-spacing: -.6px; }
+.welcome-copy { position: relative; z-index: 1; margin-top: auto; padding: 0 24px calc(30px + env(safe-area-inset-bottom)); width: min(100%, 520px); margin-left: auto; margin-right: auto; text-align: center; }
+.welcome-copy h1 { font: 800 clamp(34px, 9vw, 52px)/1.05 var(--app-font-sans); letter-spacing: -1.5px; margin: 0 0 12px; }
+.welcome-copy p { color: #d5e0ec; font-size: 15px; line-height: 1.5; margin: 0 auto 26px; max-width: 380px; }
+.welcome-cta { min-height: 56px; font-size: 17px; border-radius: 16px; }
+.welcome-secondary { display: block; width: 100%; margin-top: 12px; min-height: 48px; background: transparent; border: 1px solid rgba(255,255,255,.28); border-radius: 16px; color: #fff; font-weight: 700; font-size: 15px; }
+.welcome-trust { display: inline-flex; align-items: center; gap: 7px; margin-top: 18px; color: #b9c9da; font-size: 12px; }
+@media (min-width: 850px) {
+  .welcome-copy { margin-bottom: 6vh; }
+}
+
+/* Phone header: icon-only sign-out, smaller title on load pages */
+@media (max-width: 680px) {
+  .topbar .logout-button { width: 38px; padding: 0; font-size: 0; gap: 0; border-radius: 50%; }
+  .page-heading.compact h1 { font-size: 26px; letter-spacing: -.6px; }
+}
