@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { bidsTable, db, ledgerTable, loadsTable, settingsTable, trucksTable, usersTable } from "@workspace/db";
 import { calculateMinimumOffer, DEFAULT_TRUCK_CLASSES, riskMultiplier, suggestedTruckClass } from "./freightMath";
 import { hashPassword, verifyPassword } from "./auth";
@@ -152,9 +152,12 @@ async function ensureDemoMarketplace(): Promise<void> {
 
   const settings = await platformSettings();
   const truckClasses = settings.truckClasses.length ? settings.truckClasses : DEFAULT_TRUCK_CLASSES;
+  // Older demo loads carried a "DEMO LOAD" label in the pickup name; show a plain place name instead.
+  await db.update(loadsTable).set({ pickup: "Harare, Zimbabwe" }).where(like(loadsTable.pickup, "DEMO LOAD%"));
+
   const fixtures = [
     {
-      pickup: "DEMO LOAD · Harare to Bulawayo",
+      pickup: "Harare, Zimbabwe",
       dropoff: "Bulawayo, Zimbabwe",
       dropoffLat: -20.1594,
       dropoffLng: 28.5833,
@@ -163,7 +166,7 @@ async function ensureDemoMarketplace(): Promise<void> {
       withOffer: true,
     },
     {
-      pickup: "DEMO LOAD · Harare to Mutare",
+      pickup: "Harare, Zimbabwe",
       dropoff: "Mutare, Zimbabwe",
       dropoffLat: -18.9707,
       dropoffLng: 32.6501,
@@ -174,7 +177,9 @@ async function ensureDemoMarketplace(): Promise<void> {
   ] as const;
 
   for (const fixture of fixtures) {
-    let [load] = await db.select().from(loadsTable).where(eq(loadsTable.pickup, fixture.pickup)).limit(1);
+    let [load] = await db.select().from(loadsTable)
+      .where(and(eq(loadsTable.shipperId, shipper.id), eq(loadsTable.pickup, fixture.pickup), eq(loadsTable.dropoff, fixture.dropoff)))
+      .limit(1);
     if (!load) {
       const truckClass = suggestedTruckClass(fixture.weightTonnes, truckClasses);
       if (!truckClass) continue;
