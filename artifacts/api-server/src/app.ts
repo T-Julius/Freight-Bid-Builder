@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
@@ -32,5 +32,19 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 app.use("/api", router);
+
+app.use("/api", (_req: Request, res: Response) => {
+  res.status(404).json({ error: "Not found." });
+});
+
+// Any unexpected failure returns a short JSON message instead of an HTML error page.
+app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
+  req.log?.error({ err: error }, "Unhandled API error");
+  if (res.headersSent) return;
+  const status = typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500;
+  res.status(status >= 400 && status < 600 ? status : 500).json({
+    error: status === 413 ? "That file is too large." : status < 500 ? "The request could not be processed." : "Something went wrong on our side. Please try again.",
+  });
+});
 
 export default app;

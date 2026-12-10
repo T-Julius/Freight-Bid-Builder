@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, arrayContains, eq, or } from "drizzle-orm";
 import express, { Router, type IRouter } from "express";
 import { CompleteUploadBody, CompleteUploadResponse, RequestUploadUrlBody, RequestUploadUrlResponse } from "@workspace/api-zod";
-import { blobsTable, db, uploadsTable } from "@workspace/db";
+import { blobsTable, db, jobsTable, loadsTable, trucksTable, uploadsTable } from "@workspace/db";
 import { currentUser } from "../lib/auth";
 
 // Photos are stored in Postgres so the app needs no separate file storage service.
@@ -117,7 +117,7 @@ router.get("/storage/objects/*objectPath", async (req, res): Promise<void> => {
   const rawPath = req.params.objectPath;
   const objectPath = `/objects/${Array.isArray(rawPath) ? rawPath.join("/") : rawPath}`;
   const [blob] = await db.select().from(blobsTable).where(eq(blobsTable.objectPath, objectPath)).limit(1);
-  if (!blob || !blob.data) {
+  if (!blob || !blob.data || !(await canViewImage(user, blob.userId, objectPath))) {
     res.status(404).json({ error: "Image not found." });
     return;
   }
@@ -125,5 +125,23 @@ router.get("/storage/objects/*objectPath", async (req, res): Promise<void> => {
   res.setHeader("Cache-Control", "private, max-age=86400");
   res.end(blob.data);
 });
+
+// Who may see an image: its uploader, an admin, anyone signed in for load and truck photos
+// (operators browse loads and shippers compare trucks), and only the two parties for job photos.
+async function canViewImage(user: { id: number; role: string }, ownerId: number, objectPath: string): Promise<boolean> {
+  if (user.role === "admin" || user.id === ownerId) return true;
+  const [load] = await db.select({ id: loadsTable.id }).from(loadsTable)
+    .where(arrayContains(loadsTable.photos, [objectPath])).limit(1);
+  if (load) return true;
+  const [truck] = await db.select({ id: trucksTable.id }).from(trucksTable)
+    .where(eq(trucksTable.photoUrl, objectPath)).limit(1);
+  if (truck) return true;
+  const [job] = await db.select({ id: jobsTable.id }).from(jobsTable)
+    .where(and(
+      or(eq(jobsTable.shipperId, user.id), eq(jobsTable.operatorId, user.id)),
+      or(arrayContains(jobsTable.pickupPhotos, [objectPath]), arrayContains(jobsTable.deliveryPhotos, [objectPath])),
+    )).limit(1);
+  return Boolean(job);
+}
 
 export default router;
