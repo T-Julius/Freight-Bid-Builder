@@ -25,6 +25,7 @@ import type { DisputeResolutionInputDecision, Job, Load, OperatorProfileInputTru
 import RouteMapPicker, { type RoutePoint } from '@/components/RouteMapPicker';
 import { Form } from '@/components/ui/form';
 import NotFound from '@/pages/not-found';
+import Welcome, { TruckArt } from '@/components/Welcome';
 import './index.css';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 1500 } } });
@@ -140,7 +141,7 @@ function Router() {
     });
   };
   if (current.isLoading) return <LoadingScreen />;
-  if (!user) return <AuthPage />;
+  if (!user) return <Welcome><AuthPage /></Welcome>;
   return (
     <AppFrame user={user} location={location} dark={dark} onTheme={() => setDark(!dark)} onLogout={doLogout} logoutPending={logout.isPending} logoutError={logoutError}>
       <Switch>
@@ -172,7 +173,7 @@ function AppFrame({ user, location, dark, onTheme, onLogout, logoutPending, logo
       <header className="topbar">
         <Link href="/" className="brand" data-testid="link-brand">
           <span className="brand-mark"><Truck size={20} strokeWidth={2.4} /></span>
-          <span>freight<span className="brand-accent">bid</span><small>ZIMBABWE</small></span>
+          <span>Freight<span className="brand-accent">Bid</span></span>
         </Link>
         <div className="topbar-right">
           <span className="region-tag"><span className="live-dot" /> ZW MARKETPLACE</span>
@@ -227,7 +228,7 @@ function AuthPage() {
   return (
     <div className="auth-page">
       <section className="auth-story">
-        <Link className="brand brand-light" href="/"><span className="brand-mark"><Truck size={20} /></span><span>freight<span className="brand-accent">bid</span><small>ZIMBABWE</small></span></Link>
+        <Link className="brand brand-light" href="/"><span className="brand-mark"><Truck size={20} /></span><span>Freight<span className="brand-accent">Bid</span></span></Link>
         <div className="story-copy"><span className="eyebrow">ZIMBABWE MOVES HERE</span><h1>Good freight.<br /><em>Better journeys.</em></h1><p>A trusted meeting point for the people who move Zimbabwe forward.</p></div>
         <div className="route-graphic" aria-hidden="true"><div className="route-line" /><span className="route-point start"><MapPin size={16} /></span><span className="route-point end"><MapPin size={16} /></span><span className="route-label one">HARARE</span><span className="route-label two">BULAWAYO</span><Truck className="route-truck" size={32} /></div>
         <div className="trust-note"><ShieldCheck size={19} /><span>Verified operators. Clear prices. Every mile accounted for.</span></div>
@@ -268,7 +269,7 @@ function HomePage({ user }: { user: User }) {
         <div><span className="eyebrow">{user.role === 'operator' ? 'OPERATOR BOARD' : 'SHIPPER DESK'} / ZIMBABWE</span><h1>Good day, {greetingName(user.name)}.</h1><p>{user.role === 'operator' ? 'Find a load that fits your truck and your route.' : 'Your freight, moving with confidence.'}</p></div>
         {user.role === 'shipper' && <Link href="/loads/new" className="button button-primary" data-testid="button-post-load"><Plus size={18} /> Post a load</Link>}
       </div>
-      <section className="hero-strip">
+      <section className="hero-strip"><TruckArt className="hero-truck" />
         <div className="hero-top"><span className="live-badge"><span className="live-dot" /> LIVE NETWORK</span><span className="hero-route">MUTARE <ArrowRight size={14} /> HARARE <ArrowRight size={14} /> BULAWAYO</span></div>
         <h2>{user.role === 'operator' ? 'Your next load is out there.' : 'The road ahead, made clearer.'}</h2>
         <p>{user.role === 'operator' ? 'Browse real loads. Make a fair offer. Get moving.' : 'Compare operator bids and know what your journey will cost.'}</p>
@@ -297,7 +298,7 @@ function HomePage({ user }: { user: User }) {
 
 function LoadCard({ load }: { load: Load }) {
   return <Link href={`/loads/${load.id}`} className="load-card" data-testid={`card-load-${load.id}`}>
-    <div className="load-card-head"><span className={`status-pill ${statusTone(load.status)}`}>{load.status.replaceAll('_', ' ')}</span><span className="route-distance">{load.distanceKm} km</span></div>
+    <div className="load-card-head"><div className="load-card-price"><strong>{money(load.offerCents)}</strong><small>{load.distanceKm} km · {load.weightTonnes} t</small></div><span className={`status-pill ${statusTone(load.status)}`}>{load.status.replaceAll('_', ' ')}</span><span className="route-distance">{load.distanceKm} km</span></div>
     <div className="route-points"><div className="route-stop"><span className="stop-dot pickup" /><div><small>PICKUP</small><b>{load.pickup}</b></div></div><div className="route-dash" /><div className="route-stop"><span className="stop-dot dropoff" /><div><small>DELIVERY</small><b>{load.dropoff}</b></div></div></div>
     <div className="load-card-foot"><span>{load.category} <i /> {load.weightTonnes} t</span><span className="mono load-price">{money(load.offerCents)}</span><span className="bid-count">{plural(load.bidCount, 'bid')} <ChevronRight size={15} /></span></div>
   </Link>;
@@ -448,6 +449,7 @@ function LoadDetailsPage({ user }: { user: User }) {
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to marketplace</Link>
     <div className="page-heading compact"><div><span className="eyebrow">LOAD / #{load.id}</span><h1>{load.pickup} <ArrowRight className="heading-arrow" size={26} /> {load.dropoff}</h1><p>Posted by {load.shipperName} · {prettyDate(load.createdAt)}</p></div></div>
     <section className="load-overview card-surface">
+      <div className="load-price-hero"><div><small>SHIPPER OFFER</small><strong className="mono">{money(load.offerCents)}</strong><span>{load.distanceKm} km · {load.category}</span></div><span className={`status-pill ${statusTone(load.status)}`}>{load.status.replaceAll('_', ' ')}</span></div>
       <div className="route-timeline"><TimelineStop type="pickup" label="COLLECTION" value={load.pickup} sub={prettyDate(load.pickupAt)} /><div className="timeline-connector"><span>{load.distanceKm} km</span></div><TimelineStop type="dropoff" label="DELIVERY" value={load.dropoff} sub={load.requiredClass ? `Truck class ${load.requiredClass}` : 'Destination'} /></div>
       <div className="overview-facts"><span><Package size={16} /> {load.category}</span><span><Truck size={16} /> {load.weightTonnes} tonnes</span><span><Banknote size={16} /> Offer {money(load.offerCents)}</span><span><Activity size={16} /> {plural(load.bidCount, 'bid')}</span></div>
       {load.photos?.length > 0 && <div className="stored-photo-grid">{load.photos.map((path, index) => <img key={`${path}-${index}`} src={storagePhotoUrl(path)} alt={`Freight photo ${index + 1}`} loading="lazy" />)}</div>}
