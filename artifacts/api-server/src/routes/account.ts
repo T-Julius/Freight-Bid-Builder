@@ -22,6 +22,7 @@ import {
   UpdatePlatformSettingsResponse,
 } from "@workspace/api-zod";
 import { requireRole, requireUser } from "../lib/guards";
+import { isDemoMode } from "../lib/demo";
 import { jobView, platformSettings, publicSettings, registeredPayloadTonnes, transfer, walletSummary } from "../lib/marketplace";
 
 const router: IRouter = Router();
@@ -50,6 +51,11 @@ router.get("/wallet", async (req, res): Promise<void> => {
 router.post("/wallet/topups", async (req, res): Promise<void> => {
   const user = await requireUser(req, res);
   if (!user) return;
+  if (!isDemoMode()) {
+    // Real top-ups will be credited only when the payment partner (Mukuru) confirms the money arrived.
+    res.status(403).json({ error: "Wallet top-ups are not available yet. Please contact FreightBid support." });
+    return;
+  }
   const parsed = CreateTopUpBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });

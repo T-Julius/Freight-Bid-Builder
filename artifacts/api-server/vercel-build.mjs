@@ -20,7 +20,7 @@ if (process.env.DATABASE_URL) {
 }
 
 console.log("Building web app…");
-run("pnpm --filter @workspace/freightbid run build", { PORT: "3000", BASE_PATH: "/", NODE_ENV: "production" });
+run("pnpm --filter @workspace/freightbid run build", { PORT: "3000", BASE_PATH: "/", NODE_ENV: "production", VITE_DEMO_MODE: process.env.DEMO_MODE === "true" ? "true" : "false" });
 mkdirSync(path.join(out, "static"), { recursive: true });
 cpSync(path.join(root, "artifacts/freightbid/dist/public"), path.join(out, "static"), { recursive: true });
 
