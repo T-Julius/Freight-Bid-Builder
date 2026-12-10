@@ -14,9 +14,26 @@ export const DEFAULT_TRUCK_CLASSES: TruckClass[] = [
   { name: "Specialist", payloadTonnes: 14, emptyLitresPer100km: 27.5, fullLitresPer100km: 35, minimumFareCents: 8000 },
 ];
 
+function straightLineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const r = Math.PI / 180;
+  const a = Math.sin(((lat2 - lat1) * r) / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lng2 - lng1) * r) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
+}
+
+// Road distance from the OSRM routing service; if it is unreachable, fall back to
+// straight-line distance x 1.25 so shippers can still post loads.
 export async function getRoadDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): Promise<number> {
+  try {
+    return await osrmDistanceKm(lat1, lng1, lat2, lng2);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("No drivable")) throw error;
+    return Math.max(1, straightLineKm(lat1, lng1, lat2, lng2) * 1.25);
+  }
+}
+
+async function osrmDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): Promise<number> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  const timeout = setTimeout(() => controller.abort(), 6000);
   try {
     const url = `https://router.project-osrm.org/route/v1/driving/${lng1},${lat1};${lng2},${lat2}?overview=false&steps=false`;
     const response = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "FreightBid/1.0 route quote" } });
