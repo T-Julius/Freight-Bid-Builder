@@ -35,6 +35,8 @@ const prettyDate = (raw: string) => raw ? new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 }).format(new Date(raw)) : 'Date to be confirmed';
 const greetingName = (name: string) => name.split(' ')[0] || 'there';
+const DEMO_MODE = import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === 'true';
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const storagePhotoUrl = (objectPath: string) => `/api/storage${objectPath}`;
 
 type UploadState = { id: string; name: string; label: string; objectPath?: string; error?: string };
@@ -245,7 +247,7 @@ function AuthPage() {
             {error && <div className="inline-error" role="alert">{error}</div>}
             <button className="button button-primary button-full" disabled={busy} data-testid="button-auth-submit">{busy ? <span className="button-loading" /> : mode === 'login' ? 'Sign in' : 'Create account'}<ArrowRight size={17} /></button>
           </form>
-          {mode === 'login' && <details className="demo-credentials" open><summary>DEMO ONLY · test accounts</summary><div className="demo-account-list"><span>Admin</span><code>admin@demo.test</code><span>Shipper</span><code>shipper@demo.test</code><span>Operators</span><code>op1@demo.test · op2@demo.test · op3@demo.test</code></div><small>Shared password: <code>Demo1234!</code></small></details>}
+          {mode === 'login' && DEMO_MODE && <details className="demo-credentials" open><summary>DEMO ONLY · test accounts</summary><div className="demo-account-list"><span>Admin</span><code>admin@demo.test</code><span>Shipper</span><code>shipper@demo.test</code><span>Operators</span><code>op1@demo.test · op2@demo.test · op3@demo.test</code></div><small>Shared password: <code>Demo1234!</code></small></details>}
           <div className="auth-assurance"><LockKeyhole size={15} /> Your account is protected with secure sign-in</div>
         </div>
       </section>
@@ -297,7 +299,7 @@ function LoadCard({ load }: { load: Load }) {
   return <Link href={`/loads/${load.id}`} className="load-card" data-testid={`card-load-${load.id}`}>
     <div className="load-card-head"><span className={`status-pill ${statusTone(load.status)}`}>{load.status.replaceAll('_', ' ')}</span><span className="route-distance">{load.distanceKm} km</span></div>
     <div className="route-points"><div className="route-stop"><span className="stop-dot pickup" /><div><small>PICKUP</small><b>{load.pickup}</b></div></div><div className="route-dash" /><div className="route-stop"><span className="stop-dot dropoff" /><div><small>DELIVERY</small><b>{load.dropoff}</b></div></div></div>
-    <div className="load-card-foot"><span>{load.category} <i /> {load.weightTonnes} t</span><span className="mono load-price">{money(load.offerCents)}</span><span className="bid-count">{load.bidCount} bids <ChevronRight size={15} /></span></div>
+    <div className="load-card-foot"><span>{load.category} <i /> {load.weightTonnes} t</span><span className="mono load-price">{money(load.offerCents)}</span><span className="bid-count">{plural(load.bidCount, 'bid')} <ChevronRight size={15} /></span></div>
   </Link>;
 }
 
@@ -447,7 +449,7 @@ function LoadDetailsPage({ user }: { user: User }) {
     <div className="page-heading compact"><div><span className="eyebrow">LOAD / #{load.id}</span><h1>{load.pickup} <ArrowRight className="heading-arrow" size={26} /> {load.dropoff}</h1><p>Posted by {load.shipperName} · {prettyDate(load.createdAt)}</p></div></div>
     <section className="load-overview card-surface">
       <div className="route-timeline"><TimelineStop type="pickup" label="COLLECTION" value={load.pickup} sub={prettyDate(load.pickupAt)} /><div className="timeline-connector"><span>{load.distanceKm} km</span></div><TimelineStop type="dropoff" label="DELIVERY" value={load.dropoff} sub={load.requiredClass ? `Truck class ${load.requiredClass}` : 'Destination'} /></div>
-      <div className="overview-facts"><span><Package size={16} /> {load.category}</span><span><Truck size={16} /> {load.weightTonnes} tonnes</span><span><Banknote size={16} /> Offer {money(load.offerCents)}</span><span><Activity size={16} /> {load.bidCount} bids</span></div>
+      <div className="overview-facts"><span><Package size={16} /> {load.category}</span><span><Truck size={16} /> {load.weightTonnes} tonnes</span><span><Banknote size={16} /> Offer {money(load.offerCents)}</span><span><Activity size={16} /> {plural(load.bidCount, 'bid')}</span></div>
       {load.photos?.length > 0 && <div className="stored-photo-grid">{load.photos.map((path, index) => <img key={`${path}-${index}`} src={storagePhotoUrl(path)} alt={`Freight photo ${index + 1}`} loading="lazy" />)}</div>}
     </section>
     <div className="section-heading bids-heading"><div><span className="eyebrow">OPEN COMPETITION</span><h2>{isOwner || user.role === 'admin' ? 'Operator offers' : 'Your offer'}</h2></div><span className="refresh-note"><span className="live-dot" /> Live</span></div>
