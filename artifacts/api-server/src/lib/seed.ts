@@ -3,6 +3,7 @@ import { bidsTable, db, ledgerTable, loadsTable, settingsTable, trucksTable, use
 import { calculateMinimumOffer, DEFAULT_TRUCK_CLASSES, riskMultiplier, suggestedTruckClass } from "./freightMath";
 import { hashPassword, verifyPassword } from "./auth";
 import { platformSettings, transfer } from "./marketplace";
+import { isDemoMode } from "./demo";
 
 const seedAccounts = [
   { name: "FreightBid Admin", email: "admin@demo.test", role: "admin", score: 100, completed: 0, approved: true, className: null, funds: 0, testFunds: 0 },
@@ -16,6 +17,11 @@ export async function ensureFreightBidSeed(): Promise<void> {
   const [settings] = await db.select({ id: settingsTable.id }).from(settingsTable).limit(1);
   if (!settings) {
     await db.insert(settingsTable).values({ id: 1, truckClasses: DEFAULT_TRUCK_CLASSES });
+  }
+
+  if (!isDemoMode()) {
+    await ensureProductionAdmin();
+    return;
   }
 
   for (const account of seedAccounts) {
@@ -35,7 +41,7 @@ export async function ensureFreightBidSeed(): Promise<void> {
         .returning();
     }
     if (!user) continue;
-    if ((process.env.DEMO_MODE === "true" || process.env.NODE_ENV !== "production") && !verifyPassword("Demo1234!", user.passwordHash)) {
+    if (isDemoMode() && !verifyPassword("Demo1234!", user.passwordHash)) {
       [user] = await db
         .update(usersTable)
         .set({ passwordHash: hashPassword("Demo1234!") })
@@ -66,7 +72,7 @@ export async function ensureFreightBidSeed(): Promise<void> {
         ]);
       });
     }
-    if ((process.env.DEMO_MODE === "true" || process.env.NODE_ENV !== "production") && account.testFunds > 0) {
+    if (isDemoMode() && account.testFunds > 0) {
       const [wallet] = await db.select({ total: sql<number>`coalesce(sum(${ledgerTable.amountCents}), 0)` })
         .from(ledgerTable)
         .where(and(eq(ledgerTable.userId, user.id), eq(ledgerTable.account, "wallet")));
@@ -114,7 +120,26 @@ export async function ensureFreightBidSeed(): Promise<void> {
     }
   }
 
-  if ((process.env.DEMO_MODE === "true" || process.env.NODE_ENV !== "production")) await ensureDemoMarketplace();
+  if (isDemoMode()) await ensureDemoMarketplace();
+}
+
+// Outside demo mode no test accounts are created. The first real admin comes from
+// ADMIN_EMAIL and ADMIN_PASSWORD, set in the hosting environment, never in code.
+async function ensureProductionAdmin(): Promise<void> {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password || password.length < 12) return;
+  const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email)).limit(1);
+  if (existing) return;
+  await db.insert(usersTable).values({
+    name: "FreightBid Admin",
+    email,
+    passwordHash: hashPassword(password),
+    role: "admin",
+    reliabilityScore: 100,
+    completedJobs: 0,
+    operatorApproved: true,
+  });
 }
 
 async function ensureDemoMarketplace(): Promise<void> {
