@@ -35,7 +35,7 @@ export async function ensureFreightBidSeed(): Promise<void> {
         .returning();
     }
     if (!user) continue;
-    if (process.env.NODE_ENV !== "production" && !verifyPassword("Demo1234!", user.passwordHash)) {
+    if ((process.env.DEMO_MODE === "true" || process.env.NODE_ENV !== "production") && !verifyPassword("Demo1234!", user.passwordHash)) {
       [user] = await db
         .update(usersTable)
         .set({ passwordHash: hashPassword("Demo1234!") })
@@ -66,7 +66,7 @@ export async function ensureFreightBidSeed(): Promise<void> {
         ]);
       });
     }
-    if (process.env.NODE_ENV !== "production" && account.testFunds > 0) {
+    if ((process.env.DEMO_MODE === "true" || process.env.NODE_ENV !== "production") && account.testFunds > 0) {
       const [wallet] = await db.select({ total: sql<number>`coalesce(sum(${ledgerTable.amountCents}), 0)` })
         .from(ledgerTable)
         .where(and(eq(ledgerTable.userId, user.id), eq(ledgerTable.account, "wallet")));
@@ -114,7 +114,7 @@ export async function ensureFreightBidSeed(): Promise<void> {
     }
   }
 
-  if (process.env.NODE_ENV !== "production") await ensureDemoMarketplace();
+  if ((process.env.DEMO_MODE === "true" || process.env.NODE_ENV !== "production")) await ensureDemoMarketplace();
 }
 
 async function ensureDemoMarketplace(): Promise<void> {
