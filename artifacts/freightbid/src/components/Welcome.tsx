@@ -4,6 +4,8 @@ import { ArrowRight, ShieldCheck, Truck } from 'lucide-react';
 const SEEN_KEY = 'freightbid-welcome-seen';
 
 function readSeen(): boolean {
+  // An agent's join link goes straight to sign-up with the code filled in.
+  if (window.location.pathname.startsWith('/join/')) return true;
   try { return sessionStorage.getItem(SEEN_KEY) === '1'; } catch { return false; }
 }
 

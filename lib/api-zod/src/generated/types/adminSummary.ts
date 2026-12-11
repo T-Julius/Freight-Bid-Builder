@@ -13,5 +13,8 @@ export interface AdminSummary {
   pendingOperators: number;
   openDisputes: number;
   revenueCents: number;
+  grossRevenueCents: number;
+  agentEarningsCents: number;
+  feesGivenUpThisMonthCents: number;
   recentRevenue: AdminSummaryRecentRevenueItem[];
 }

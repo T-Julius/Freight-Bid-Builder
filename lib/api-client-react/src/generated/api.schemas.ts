@@ -24,6 +24,7 @@ export const UserRole = {
   shipper: 'shipper',
   operator: 'operator',
   admin: 'admin',
+  agent: 'agent',
 } as const;
 
 export interface User {
@@ -56,6 +57,8 @@ export interface RegisterInput {
   password: string;
   role: RegisterInputRole;
   phone?: string;
+  agentCode?: string;
+  area?: string;
 }
 
 export interface LoginInput {
@@ -94,6 +97,8 @@ export interface Load {
   operatorTruckQuotes?: LoadOperatorTruckQuotesItem[];
   status: string;
   bidCount: number;
+  /** @nullable */
+  firstLookUntil?: string | null;
   createdAt: string;
 }
 
@@ -166,6 +171,15 @@ export interface Bid {
   etaHours: number;
   reliabilityScore: number;
   completedJobs: number;
+  /** @nullable */
+  levelName: string | null;
+  /** @nullable */
+  averageStars: number | null;
+  ratingsCount: number;
+  /** @nullable */
+  feeCents: number | null;
+  /** @nullable */
+  feePercent: number | null;
   status: string;
   createdAt: string;
 }
@@ -415,7 +429,539 @@ export interface AdminSummary {
   pendingOperators: number;
   openDisputes: number;
   revenueCents: number;
+  grossRevenueCents: number;
+  agentEarningsCents: number;
+  feesGivenUpThisMonthCents: number;
   recentRevenue: AdminSummaryRecentRevenueItem[];
+}
+
+export interface AgentCodeCheck {
+  active: boolean;
+  /** @nullable */
+  agentName: string | null;
+}
+
+/**
+ * @nullable
+ */
+export type MyAgentAgent = {
+  name: string;
+  area: string;
+} | null;
+
+export interface MyAgent {
+  /** @nullable */
+  agent: MyAgentAgent;
+}
+
+export interface AgentReportInput {
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  text: string;
+}
+
+export interface Notice {
+  id: number;
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface LevelRule {
+  /**
+     * @minLength 1
+     * @maxLength 30
+     */
+  name: string;
+  /**
+     * @minimum 0
+     * @maximum 5
+     * @nullable
+     */
+  minStars: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  minRatings: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  minJobs: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  minJobValueCents: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  minReliability: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  feePercent: number | null;
+}
+
+export type LevelConfigWindowDays = typeof LevelConfigWindowDays[keyof typeof LevelConfigWindowDays];
+
+
+export const LevelConfigWindowDays = {
+  NUMBER_30: 30,
+  NUMBER_90: 90,
+} as const;
+
+export interface LevelConfig {
+  windowDays: LevelConfigWindowDays;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  lowestFeePercent: number | null;
+  /**
+     * @minItems 4
+     * @maxItems 4
+     */
+  levels: LevelRule[];
+}
+
+export interface DriverStats {
+  /** @nullable */
+  averageStars: number | null;
+  ratings: number;
+  jobs: number;
+  jobValueCents: number;
+  reliability: number;
+}
+
+export type DriverLevelStatusLevelsItem = {
+  level: number;
+  name: string;
+  /** @nullable */
+  minStars: number | null;
+  /** @nullable */
+  minRatings: number | null;
+  /** @nullable */
+  minJobs: number | null;
+  /** @nullable */
+  minJobValueCents: number | null;
+  /** @nullable */
+  minReliability: number | null;
+  feePercent: number;
+  open: boolean;
+};
+
+export interface DriverLevelStatus {
+  windowDays: number;
+  levels: DriverLevelStatusLevelsItem[];
+  currentLevel: number;
+  currentLevelName: string;
+  feePercent: number;
+  minimumFeeCents: number;
+  stats: DriverStats;
+  /** @nullable */
+  nextLevelName: string | null;
+  nextLevelGaps: string[];
+  nextReviewOn: string;
+  suspended: boolean;
+}
+
+export interface Perk {
+  id: number;
+  partner: string;
+  offer: string;
+  levelNames: string[];
+  howToClaim: string;
+  startsOn: string;
+  endsOn: string;
+  canUse: boolean;
+}
+
+export interface PerkClaim {
+  code: string;
+  partner: string;
+  offer: string;
+  driverName: string;
+  plate: string;
+  levelName: string;
+  createdAt: string;
+}
+
+export interface AdminPerk {
+  id: number;
+  partner: string;
+  offer: string;
+  levels: number[];
+  howToClaim: string;
+  startsOn: string;
+  endsOn: string;
+  ended: boolean;
+  claims: number;
+  claimsThisMonth: number;
+}
+
+export interface PerkInput {
+  /** @minLength 2 */
+  partner: string;
+  /** @minLength 2 */
+  offer: string;
+  /**
+     * @minItems 1
+     * @items.minimum 0
+     * @items.maximum 3
+     */
+  levels: number[];
+  /** @minLength 2 */
+  howToClaim: string;
+  startsOn: string;
+  endsOn: string;
+  reason?: string;
+}
+
+export interface AgentHome {
+  name: string;
+  code: string;
+  joinPath: string;
+  area: string;
+  status: string;
+  earnedThisMonthCents: number;
+  pendingCents: number;
+  payableCents: number;
+  paidToDateCents: number;
+  signUps: number;
+}
+
+export type AgentSignupKind = typeof AgentSignupKind[keyof typeof AgentSignupKind];
+
+
+export const AgentSignupKind = {
+  driver: 'driver',
+  customer: 'customer',
+} as const;
+
+export interface AgentSignup {
+  id: number;
+  name: string;
+  /** @nullable */
+  area: string | null;
+  kind: AgentSignupKind;
+  signedUpAt: string;
+  stage: string;
+  documentsIn: boolean;
+  approved: boolean;
+  jobsDone: number;
+  jobsNeeded: number;
+  /** @nullable */
+  rewardStatus: string | null;
+  firstJobDone: boolean;
+  /** @nullable */
+  shareEndsOn: string | null;
+  shareEarnedCents: number;
+}
+
+export interface AgentEarning {
+  id: number;
+  personName: string;
+  reason: string;
+  amountCents: number;
+  status: string;
+  /** @nullable */
+  flagReason: string | null;
+  /** @nullable */
+  cancelReason: string | null;
+  /** @nullable */
+  payableOn: string | null;
+  createdAt: string;
+}
+
+export interface AgentRules {
+  agreementAcceptedOn: string;
+  rules: string[];
+}
+
+export interface AdminAgentRow {
+  id: number;
+  name: string;
+  area: string;
+  code: string;
+  status: string;
+  signUps: number;
+  driversAtTarget: number;
+  customersInShare: number;
+  payableCents: number;
+  pendingCents: number;
+  complaints: number;
+  warnings: string[];
+}
+
+export interface AdminAgentList {
+  activeAgents: number;
+  activeAgentsEarningThisMonth: number;
+  complaintsPer20SignUps: number;
+  flaggedEarnings: number;
+  agents: AdminAgentRow[];
+}
+
+export interface AuditEntry {
+  id: number;
+  actorName: string;
+  action: string;
+  /** @nullable */
+  reason: string | null;
+  createdAt: string;
+}
+
+export type AdminAgentDetailSignupsItem = {
+  userId: number;
+  name: string;
+  email: string;
+  kind: string;
+  stage: string;
+  source: string;
+  signedUpAt: string;
+};
+
+export type AdminAgentDetailComplaintsItem = {
+  id: number;
+  reportedBy: string;
+  text: string;
+  /** @nullable */
+  note: string | null;
+  createdAt: string;
+};
+
+export type AdminAgentDetailFlagsItem = {
+  id: number;
+  reason: string;
+  createdAt: string;
+};
+
+export interface AdminAgentDetail {
+  id: number;
+  userId: number;
+  name: string;
+  email: string;
+  /** @nullable */
+  phone: string | null;
+  area: string;
+  code: string;
+  joinPath: string;
+  payoutNumber: string;
+  agreementAcceptedOn: string;
+  idDocumentSeen: boolean;
+  status: string;
+  holdPayable: boolean;
+  /** @nullable */
+  suspendedAt: string | null;
+  /** @nullable */
+  endedAt: string | null;
+  signups: AdminAgentDetailSignupsItem[];
+  earnings: AgentEarning[];
+  complaints: AdminAgentDetailComplaintsItem[];
+  flags: AdminAgentDetailFlagsItem[];
+  history: AuditEntry[];
+}
+
+export interface AgentCreateInput {
+  /** @minLength 2 */
+  name: string;
+  email: string;
+  /** @minLength 8 */
+  password: string;
+  /** @minLength 6 */
+  phone: string;
+  /** @minLength 2 */
+  area: string;
+  /** @minLength 6 */
+  payoutNumber: string;
+  agreementAcceptedOn: string;
+  idDocumentSeen: boolean;
+}
+
+export interface AgentUpdateInput {
+  /** @minLength 2 */
+  name: string;
+  /** @minLength 6 */
+  phone: string;
+  /** @minLength 2 */
+  area: string;
+  /** @minLength 6 */
+  payoutNumber: string;
+  agreementAcceptedOn: string;
+  idDocumentSeen: boolean;
+  reason?: string;
+}
+
+export type AgentStatusInputAction = typeof AgentStatusInputAction[keyof typeof AgentStatusInputAction];
+
+
+export const AgentStatusInputAction = {
+  suspend: 'suspend',
+  reactivate: 'reactivate',
+  end: 'end',
+  hold_payable: 'hold_payable',
+  release_payable: 'release_payable',
+} as const;
+
+export interface AgentStatusInput {
+  action: AgentStatusInputAction;
+  /** @minLength 3 */
+  reason: string;
+}
+
+export interface AgentLinkInput {
+  email: string;
+  /** @nullable */
+  agentId: number | null;
+  /** @minLength 3 */
+  reason: string;
+}
+
+export interface ComplaintNoteInput {
+  /** @minLength 2 */
+  note: string;
+}
+
+export type EarningDecisionInputDecision = typeof EarningDecisionInputDecision[keyof typeof EarningDecisionInputDecision];
+
+
+export const EarningDecisionInputDecision = {
+  approve: 'approve',
+  cancel: 'cancel',
+} as const;
+
+export interface EarningDecisionInput {
+  decision: EarningDecisionInputDecision;
+  /** @minLength 3 */
+  reason: string;
+}
+
+export type PayoutsViewLinesItem = {
+  agentId: number;
+  agentName: string;
+  payoutNumber: string;
+  payableCents: number;
+  earnings: number;
+  held: boolean;
+};
+
+export type PayoutsViewHistoryItem = {
+  id: number;
+  agentName: string;
+  amountCents: number;
+  payoutNumber: string;
+  reference: string;
+  paidAt: string;
+};
+
+export interface PayoutsView {
+  month: string;
+  totalPayableCents: number;
+  ledgerOwedCents: number;
+  ledgerPaidOutCents: number;
+  lines: PayoutsViewLinesItem[];
+  history: PayoutsViewHistoryItem[];
+}
+
+export interface PayoutInput {
+  agentId: number;
+  /** @minLength 3 */
+  reference: string;
+}
+
+export interface ProgramSettings {
+  /** @nullable */
+  driverRewardCents: number | null;
+  driverRewardJobs: number;
+  /** @nullable */
+  holdingDays: number | null;
+  /** @nullable */
+  customerSharePercent: number | null;
+  customerShareMonths: number;
+  firstLookLevels: number[];
+  /** @nullable */
+  firstLookMinutes: number | null;
+  /** @nullable */
+  urgentPickupHours: number | null;
+  standardFeePercent: number;
+  levelConfig: LevelConfig;
+  nextLevelConfig: LevelConfig | null;
+  nextReviewOn: string;
+  testMode: boolean;
+}
+
+export interface ProgramSettingsInput {
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  driverRewardCents: number | null;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
+  driverRewardJobs: number;
+  /**
+     * @minimum 0
+     * @maximum 365
+     * @nullable
+     */
+  holdingDays: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  customerSharePercent: number | null;
+  /**
+     * @minimum 3
+     * @maximum 6
+     */
+  customerShareMonths: number;
+  /**
+     * @items.minimum 1
+     * @items.maximum 3
+     */
+  firstLookLevels: number[];
+  /**
+     * @minimum 0
+     * @maximum 1440
+     * @nullable
+     */
+  firstLookMinutes: number | null;
+  /**
+     * @minimum 0
+     * @maximum 720
+     * @nullable
+     */
+  urgentPickupHours: number | null;
+}
+
+export type LevelPreviewCountsItem = {
+  level: number;
+  name: string;
+  drivers: number;
+};
+
+export interface LevelPreview {
+  drivers: number;
+  counts: LevelPreviewCountsItem[];
+  feeGivenUpPerMonthCents: number;
+}
+
+export interface LevelReviewResult {
+  month: string;
+  drivers: number;
+  changed: number;
 }
 
 export interface UploadUrlInput {

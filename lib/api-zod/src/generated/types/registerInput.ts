@@ -15,4 +15,6 @@ export interface RegisterInput {
   password: string;
   role: RegisterInputRole;
   phone?: string;
+  agentCode?: string;
+  area?: string;
 }

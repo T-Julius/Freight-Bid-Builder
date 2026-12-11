@@ -9,6 +9,7 @@ import {
   RegisterAccountBody,
   RegisterAccountResponse,
 } from "@workspace/api-zod";
+import { linkAtSignup } from "../lib/program";
 import { currentUser, endSession, establishSession, hashPassword, publicUser, verifyPassword } from "../lib/auth";
 
 const router: IRouter = Router();
@@ -34,17 +35,22 @@ router.post("/auth/register", async (req, res): Promise<void> => {
     res.status(409).json({ error: "An account already uses that email." });
     return;
   }
-  const [user] = await db
-    .insert(usersTable)
-    .values({
-      name: parsed.data.name.trim(),
-      email,
-      passwordHash: hashPassword(parsed.data.password),
-      phone: parsed.data.phone?.trim() || null,
-      role: parsed.data.role,
-      operatorApproved: false,
-    })
-    .returning();
+  // An agent code is only taken at sign up. A code that is not active is ignored and the account opens without it.
+  const user = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(usersTable)
+      .values({
+        name: parsed.data.name.trim(),
+        email,
+        passwordHash: hashPassword(parsed.data.password),
+        phone: parsed.data.phone?.trim() || null,
+        role: parsed.data.role,
+        operatorApproved: false,
+      })
+      .returning();
+    if (created) await linkAtSignup(tx, created, parsed.data.agentCode, parsed.data.area);
+    return created;
+  });
   if (!user) {
     res.status(500).json({ error: "Account creation failed." });
     return;

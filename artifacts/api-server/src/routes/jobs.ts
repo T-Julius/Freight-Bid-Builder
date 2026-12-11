@@ -12,6 +12,7 @@ import {
 } from "@workspace/api-zod";
 import { requireRole, requireUser } from "../lib/guards";
 import { jobView, platformSettings, transfer } from "../lib/marketplace";
+import { chargeCompletedJobFee, dropToStandard, recordAgentEarnings } from "../lib/program";
 
 const router: IRouter = Router();
 
@@ -23,7 +24,7 @@ router.get("/jobs", async (req, res): Promise<void> => {
     : await db.select().from(jobsTable)
       .where(sql`${jobsTable.shipperId} = ${user.id} OR ${jobsTable.operatorId} = ${user.id}`)
       .orderBy(desc(jobsTable.updatedAt));
-  const result = await Promise.all(jobs.map((job) => jobView(job, user.id)));
+  const result = await Promise.all(jobs.map((job) => jobView(job, user.id, user)));
   res.json(ListJobsResponse.parse(result));
 });
 
@@ -99,7 +100,7 @@ router.post("/jobs/:id/actions", async (req, res): Promise<void> => {
         await tx.update(jobsTable).set({ pickupPhotos: photoList }).where(eq(jobsTable.id, job.id));
       } else if (action === "delivered") {
         nextStatus = "delivered";
-        await transfer(tx, job.operatorId, "commission_hold", null, "platform", job.holdCents, "Completed-job platform fee", "commission", job.id);
+        await chargeCompletedJobFee(tx, job);
         await transfer(tx, job.shipperId, "deposit_hold", job.shipperId, "wallet", job.depositCents, "Booking deposit returned after delivery", "deposit_return", job.id);
         await tx.update(usersTable)
           .set({ completedJobs: user.completedJobs + 1, reliabilityScore: Math.min(100, user.reliabilityScore + 1) })
@@ -161,10 +162,12 @@ router.post("/jobs/:id/actions", async (req, res): Promise<void> => {
           reliabilityScore: Math.max(0, (operator?.reliabilityScore ?? 80) - 15),
           suspendedUntil: strikes >= 3 ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) : null,
         }).where(eq(usersTable.id, job.operatorId));
+        if (strikes >= 3) await dropToStandard(tx, job.operatorId);
         await tx.update(bidsTable).set({ status: "cancelled" }).where(eq(bidsTable.id, job.bidId));
         await tx.update(loadsTable).set({ status: "bidding" }).where(eq(loadsTable.id, job.loadId));
       }
       await tx.update(jobsTable).set({ status: nextStatus, updatedAt: now }).where(eq(jobsTable.id, job.id));
+      if (nextStatus === "delivered") await recordAgentEarnings(tx, job.id);
     });
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : "Job action could not be completed." });
@@ -175,7 +178,7 @@ router.post("/jobs/:id/actions", async (req, res): Promise<void> => {
     res.status(500).json({ error: "Job could not be reloaded." });
     return;
   }
-  res.json(ActOnJobResponse.parse(await jobView(updated, user.id)));
+  res.json(ActOnJobResponse.parse(await jobView(updated, user.id, user)));
 });
 
 router.post("/jobs/:id/rating", async (req, res): Promise<void> => {
