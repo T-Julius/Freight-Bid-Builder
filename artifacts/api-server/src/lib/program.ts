@@ -73,6 +73,23 @@ function previousMonth(month: string): string {
   const [year, mon] = month.split("-").map(Number) as [number, number];
   return mon === 1 ? `${year - 1}-12` : `${year}-${String(mon - 1).padStart(2, "0")}`;
 }
+/**
+ * Starting level figures, measured over the last 90 days. Fees step down by one point a level and
+ * never go below 7%, so every job still covers payment costs and an agent's share of the fee.
+ * The minimum fee per job ($2 by default) still applies at every level. Admin can change all of
+ * these under Admin, Levels; changes made there start at the next monthly review.
+ */
+export const STARTING_LEVEL_CONFIG: LevelConfig = {
+  windowDays: 90,
+  lowestFeePercent: 7,
+  levels: [
+    blankRule("Standard"),
+    { name: "Trusted", minStars: 4.2, minRatings: 5, minJobs: 8, minJobValueCents: 200_000, minReliability: 85, feePercent: 9 },
+    { name: "Pro", minStars: 4.5, minRatings: 12, minJobs: 20, minJobValueCents: 600_000, minReliability: 90, feePercent: 8 },
+    { name: "Top", minStars: 4.7, minRatings: 25, minJobs: 40, minJobValueCents: 1_500_000, minReliability: 95, feePercent: 7 },
+  ],
+};
+
 export function nextReviewOn(date = new Date()): string {
   return `${nextMonth(harareMonth(date))}-01`;
 }
@@ -86,10 +103,21 @@ export const dateOnly = (date: Date) => new Date(date.getTime() + HARARE_OFFSET_
 export async function programSettings(conn: Db = db) {
   let [settings] = await conn.select().from(programSettingsTable).limit(1);
   if (!settings) {
-    await conn.insert(programSettingsTable).values({ id: 1, levelConfig: DEFAULT_LEVEL_CONFIG }).onConflictDoNothing();
+    await conn.insert(programSettingsTable).values({ id: 1, levelConfig: STARTING_LEVEL_CONFIG }).onConflictDoNothing();
     [settings] = await conn.select().from(programSettingsTable).limit(1);
   }
   if (!settings) throw new Error("Programme settings could not be loaded.");
+  // Fill in the starting figures once, if no level has ever been opened. Nobody is above Standard
+  // yet, so this moves no driver; levels are first worked out at the next monthly review.
+  const neverSet = ![settings.levelConfig, settings.nextLevelConfig].some((config) => normaliseConfig(config).levels.slice(1).some(levelIsOpen));
+  if (neverSet) {
+    const [done] = await conn.select({ id: auditLogTable.id }).from(auditLogTable).where(eq(auditLogTable.action, "starting_level_figures_set")).limit(1);
+    if (!done) {
+      await conn.update(programSettingsTable).set({ levelConfig: STARTING_LEVEL_CONFIG, updatedAt: new Date() }).where(eq(programSettingsTable.id, settings.id));
+      await audit(conn, null, "starting_level_figures_set", "settings", settings.id, "Starting level figures", { config: STARTING_LEVEL_CONFIG });
+      settings = { ...settings, levelConfig: STARTING_LEVEL_CONFIG };
+    }
+  }
   return { ...settings, levelConfig: normaliseConfig(settings.levelConfig) };
 }
 
