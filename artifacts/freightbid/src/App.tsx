@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { Route, Switch, Link, useLocation, useParams, Router as WouterRouter } from 'wouter';
+import { Route, Switch, Link, Redirect, useLocation, useParams, Router as WouterRouter } from 'wouter';
 import {
   Activity, ArrowDownLeft, ArrowLeft, ArrowRight, BadgeCheck, Banknote, BriefcaseBusiness,
   Check, CheckCircle2, ChevronRight, CircleHelp, Compass, CreditCard, FileCheck2,
   Fuel, Gauge, Gavel, House, LockKeyhole, LogOut, MapPin, Moon, Package, Plus, ShieldCheck,
-  Sun, Truck, Users, WalletCards, X,
+  Sun, Truck, Users, WalletCards, X, Award, Coins, Gift, ScrollText, UserPlus, Percent,
 } from 'lucide-react';
 import {
   useGetCurrentUser, getGetCurrentUserQueryKey, useRegisterAccount, useLoginAccount,
@@ -19,25 +19,21 @@ import {
   useGetPlatformSettings, getGetPlatformSettingsQueryKey, useUpdatePlatformSettings,
   useGetOperatorProfile, getGetOperatorProfileQueryKey, useUpdateOperatorProfile,
   useListDisputes, getListDisputesQueryKey, useResolveDispute,
-  useRequestUploadUrl, useCompleteUpload,
+  useRequestUploadUrl, useCompleteUpload, useCheckAgentCode, getCheckAgentCodeQueryKey,
 } from '@workspace/api-client-react';
 import type { DisputeResolutionInputDecision, Job, Load, OperatorProfileInputTruckClass, PlatformSettings, User } from '@workspace/api-client-react';
 import RouteMapPicker, { type RoutePoint } from '@/components/RouteMapPicker';
 import { Form } from '@/components/ui/form';
 import NotFound from '@/pages/not-found';
+import {
+  LevelBadge, BidTrust, BadgeExplainer, NoticesBanner, BidFeeEstimate, FeesLevelsPage, PerksPage, MyAgentSection,
+  AgentHomePage, AgentSignupsPage, AgentEarningsPage, AgentRulesPage, AdminAgentsTab, AdminPayoutsTab, AdminPerksTab, AdminLevelsTab,
+} from '@/program';
+import { money, prettyDate, greetingName, DEMO_MODE, plural, Metric, Field, PageLoading, SkeletonList, QueryError, EmptyState, statusTone } from '@/shared';
 import Welcome, { TruckArt } from '@/components/Welcome';
 import './index.css';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 1500 } } });
-const money = (cents?: number) => new Intl.NumberFormat('en-US', {
-  style: 'currency', currency: 'USD', minimumFractionDigits: 2,
-}).format((cents || 0) / 100);
-const prettyDate = (raw: string) => raw ? new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-}).format(new Date(raw)) : 'Date to be confirmed';
-const greetingName = (name: string) => name.split(' ')[0] || 'there';
-const DEMO_MODE = import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === 'true';
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const storagePhotoUrl = (objectPath: string) => `/api/storage${objectPath}`;
 
 type UploadState = { id: string; name: string; label: string; objectPath?: string; error?: string };
@@ -142,6 +138,19 @@ function Router() {
   };
   if (current.isLoading) return <LoadingScreen />;
   if (!user) return <Welcome><AuthPage /></Welcome>;
+  if (user.role === 'agent') return (
+    <AppFrame user={user} location={location} dark={dark} onTheme={() => setDark(!dark)} onLogout={doLogout} logoutPending={logout.isPending} logoutError={logoutError}>
+      <Switch>
+        <Route path="/" component={() => <AgentHomePage user={user} />} />
+        <Route path="/signups" component={AgentSignupsPage} />
+        <Route path="/earnings" component={AgentEarningsPage} />
+        <Route path="/rules" component={AgentRulesPage} />
+        <Route path="/profile" component={AgentRulesPage} />
+        <Route path="/join/:code" component={() => <Redirect to="/" />} />
+        <Route component={NotFound} />
+      </Switch>
+    </AppFrame>
+  );
   return (
     <AppFrame user={user} location={location} dark={dark} onTheme={() => setDark(!dark)} onLogout={doLogout} logoutPending={logout.isPending} logoutError={logoutError}>
       <Switch>
@@ -150,7 +159,10 @@ function Router() {
         <Route path="/loads/:id" component={() => <LoadDetailsPage user={user} />} />
         <Route path="/admin/loads" component={AdminLoadsPage} />
         <Route path="/jobs" component={() => <JobsPage user={user} />} />
-        <Route path="/wallet" component={WalletPage} />
+        <Route path="/wallet" component={() => <WalletPage user={user} />} />
+        <Route path="/fees" component={FeesLevelsPage} />
+        <Route path="/perks" component={PerksPage} />
+        <Route path="/join/:code" component={() => <Redirect to="/" />} />
         <Route path="/profile" component={() => <ProfilePage user={user} />} />
         <Route path="/admin" component={AdminPage} />
         <Route component={NotFound} />
@@ -163,11 +175,13 @@ function AppFrame({ user, location, dark, onTheme, onLogout, logoutPending, logo
   user: User; location: string; dark: boolean; onTheme: () => void; onLogout: () => void; logoutPending: boolean; logoutError: string; children: ReactNode;
 }) {
   const isAdmin = user.role === 'admin';
-  const items = isAdmin
+  const items = user.role === 'agent'
+    ? [{ href: '/', label: 'Home', icon: House }, { href: '/signups', label: 'Sign ups', icon: UserPlus }, { href: '/earnings', label: 'Earnings', icon: Coins }, { href: '/rules', label: 'Rules', icon: ScrollText }]
+    : isAdmin
     ? [{ href: '/admin', label: 'Overview', icon: Gauge }, { href: '/admin/loads', label: 'Loads', icon: Package }, { href: '/profile', label: 'Account', icon: Users }]
     : user.role === 'shipper'
       ? [{ href: '/', label: 'Home', icon: House }, { href: '/loads/new', label: 'Post load', icon: Plus }, { href: '/jobs', label: 'Jobs', icon: BriefcaseBusiness }, { href: '/wallet', label: 'Wallet', icon: WalletCards }, { href: '/profile', label: 'Profile', icon: Users }]
-      : [{ href: '/', label: 'Find loads', icon: Compass }, { href: '/jobs', label: 'Jobs', icon: BriefcaseBusiness }, { href: '/wallet', label: 'Wallet', icon: WalletCards }, { href: '/profile', label: 'Profile', icon: Users }];
+      : [{ href: '/', label: 'Find loads', icon: Compass }, { href: '/jobs', label: 'Jobs', icon: BriefcaseBusiness }, { href: '/perks', label: 'Perks', icon: Gift }, { href: '/wallet', label: 'Wallet', icon: WalletCards }, { href: '/profile', label: 'Profile', icon: Users }];
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -186,7 +200,7 @@ function AppFrame({ user, location, dark, onTheme, onLogout, logoutPending, logo
           </Link>
         </div>
       </header>
-      <main className="main-content">{logoutError && <div className="inline-error page-error" role="alert">{logoutError}</div>}{children}</main>
+      <main className="main-content">{logoutError && <div className="inline-error page-error" role="alert">{logoutError}</div>}{user.role === 'operator' && <NoticesBanner />}{children}</main>
       <nav className="bottom-nav" aria-label="Main navigation">
         {items.map(({ href, label, icon: Icon }) => (
           <Link href={href} key={href} className={`nav-item ${location === href || (href === '/' && location.startsWith('/loads/') && location !== '/loads/new') ? 'active' : ''}`} data-testid={`link-nav-${label.toLowerCase().replace(' ', '-')}`}>
@@ -205,8 +219,13 @@ function LoadingScreen() {
 function AuthPage() {
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [location] = useLocation();
+  const joinCode = /^\/join\/([A-Za-z0-9]{4,12})/.exec(location)?.[1]?.toUpperCase() ?? '';
+  const [mode, setMode] = useState<'login' | 'register'>(joinCode ? 'register' : 'login');
   const [role, setRole] = useState<'shipper' | 'operator'>('shipper');
+  const [agentCode, setAgentCode] = useState(joinCode);
+  const cleanCode = agentCode.trim().toUpperCase();
+  const codeCheck = useCheckAgentCode(cleanCode, { query: { queryKey: getCheckAgentCodeQueryKey(cleanCode), enabled: cleanCode.length >= 7, retry: false } });
   const [error, setError] = useState('');
   const login = useLoginAccount();
   const register = useRegisterAccount();
@@ -223,7 +242,7 @@ function AuthPage() {
     };
     const fail = (reason: unknown) => setError(reason instanceof Error ? reason.message : 'We could not sign you in. Try again.');
     if (mode === 'login') login.mutate({ data: { email, password } }, { onSuccess: done, onError: fail });
-    else register.mutate({ data: { name: String(form.get('name')), email, password, role, phone: String(form.get('phone') || '') || undefined } }, { onSuccess: done, onError: fail });
+    else register.mutate({ data: { name: String(form.get('name')), email, password, role, phone: String(form.get('phone') || '') || undefined, agentCode: cleanCode || undefined, area: String(form.get('area') || '').trim() || undefined } }, { onSuccess: done, onError: fail });
   };
   return (
     <div className="auth-page">
@@ -245,6 +264,8 @@ function AuthPage() {
             <Field label="Email address"><input name="email" type="email" autoComplete="email" required placeholder="you@example.com" data-testid="input-email" /></Field>
             <Field label="Password"><input name="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required minLength={mode === 'register' ? 8 : 1} placeholder="At least 8 characters" data-testid="input-password" /></Field>
             {mode === 'register' && <div className="role-picker"><span className="field-label">I am joining as</span><div><button type="button" className={role === 'shipper' ? 'selected' : ''} onClick={() => setRole('shipper')} data-testid="button-role-shipper"><Package size={17} /> Shipper</button><button type="button" className={role === 'operator' ? 'selected' : ''} onClick={() => setRole('operator')} data-testid="button-role-operator"><Truck size={17} /> Truck operator</button></div></div>}
+            {mode === 'register' && <Field label="Your area (optional)"><input name="area" placeholder="e.g. Chitungwiza" data-testid="input-area" /></Field>}
+            {mode === 'register' && <Field label="Agent code (optional)"><input name="agentCode" value={agentCode} onChange={event => setAgentCode(event.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 12))} placeholder="If an agent helped you join" autoCapitalize="characters" data-testid="input-agent-code" />{cleanCode.length >= 7 && codeCheck.data && <small className="field-hint">{codeCheck.data.active ? `Signing up with ${codeCheck.data.agentName}.` : 'This code is not active. You can carry on without it.'}</small>}</Field>}
             {error && <div className="inline-error" role="alert">{error}</div>}
             <button className="button button-primary button-full" disabled={busy} data-testid="button-auth-submit">{busy ? <span className="button-loading" /> : mode === 'login' ? 'Sign in' : 'Create account'}<ArrowRight size={17} /></button>
           </form>
@@ -411,6 +432,7 @@ function LoadDetailsPage({ user }: { user: User }) {
   const [bidError, setBidError] = useState('');
   const [accepted, setAccepted] = useState('');
   const [selectedBidTruckId, setSelectedBidTruckId] = useState('');
+  const [offerCents, setOfferCents] = useState<number | null>(null);
   if (loadQuery.isLoading) return <PageLoading />;
   if (loadQuery.isError || !loadQuery.data) return <QueryError text="This load could not be found." retry={() => loadQuery.refetch()} />;
   const load = loadQuery.data;
@@ -455,14 +477,16 @@ function LoadDetailsPage({ user }: { user: User }) {
       {load.photos?.length > 0 && <div className="stored-photo-grid">{load.photos.map((path, index) => <img key={`${path}-${index}`} src={storagePhotoUrl(path)} alt={`Freight photo ${index + 1}`} loading="lazy" />)}</div>}
     </section>
     <div className="section-heading bids-heading"><div><span className="eyebrow">OPEN COMPETITION</span><h2>{isOwner || user.role === 'admin' ? 'Operator offers' : 'Your offer'}</h2></div><span className="refresh-note"><span className="live-dot" /> Live</span></div>
+    {(isOwner || user.role === 'admin') && bidsQuery.data?.some(bid => bid.levelName) && <BadgeExplainer />}
     {accepted && <div className="success-banner"><CheckCircle2 size={18} /> {accepted} <Link href="/jobs">View job</Link></div>}
     {bidError && <div className="inline-error page-error" role="alert">{bidError}</div>}
-    {bidsQuery.isLoading ? <SkeletonList /> : bidsQuery.isError ? <QueryError text="Bids could not be refreshed." retry={() => bidsQuery.refetch()} /> : bidsQuery.data?.length ? <div className="bid-list">{bidsQuery.data.map(bid => <article className="bid-card" key={bid.id} data-testid={`card-bid-${bid.id}`}><div className="bid-card-main">{bid.truckPhoto ? <img className="bid-truck-photo" src={storagePhotoUrl(bid.truckPhoto)} alt={`${bid.operatorName}'s truck`} loading="lazy" /> : <span className="avatar avatar-truck">{bid.operatorName.slice(0, 1)}</span>}<div className="bid-name"><b>{bid.operatorName}</b><span>{bid.truckClass} · {bid.truckPayloadTonnes ?? '—'} t payload · {bid.truckDescription}</span><small><BadgeCheck size={13} /> {bid.reliabilityScore}% reliability · {bid.completedJobs} completed</small></div><div className="bid-price"><strong className="mono">{money(bid.priceCents)}</strong><span>ETA {bid.etaHours}h</span><span className={`status-pill ${statusTone(bid.status)}`}>{bid.status.replaceAll('_', ' ')}</span></div></div>{isOwner && load.status === 'bidding' && bid.status === 'open' && <button className="button button-primary button-full bid-accept" disabled={acceptBid.isPending} onClick={() => chooseBid(bid.id)} data-testid={`button-accept-bid-${bid.id}`}><Check size={16} /> Accept operator</button>}</article>)}</div> : <EmptyState icon={<BriefcaseBusiness />} title="No bids yet" text="Operators are reviewing this route. New offers appear here as they arrive." />}
+    {bidsQuery.isLoading ? <SkeletonList /> : bidsQuery.isError ? <QueryError text="Bids could not be refreshed." retry={() => bidsQuery.refetch()} /> : bidsQuery.data?.length ? <div className="bid-list">{bidsQuery.data.map(bid => <article className="bid-card" key={bid.id} data-testid={`card-bid-${bid.id}`}><div className="bid-card-main">{bid.truckPhoto ? <img className="bid-truck-photo" src={storagePhotoUrl(bid.truckPhoto)} alt={`${bid.operatorName}'s truck`} loading="lazy" /> : <span className="avatar avatar-truck">{bid.operatorName.slice(0, 1)}</span>}<div className="bid-name"><b>{bid.operatorName}</b><span>{bid.truckClass} · {bid.truckPayloadTonnes ?? '—'} t payload · {bid.truckDescription}</span><small><BadgeCheck size={13} /> {bid.reliabilityScore}% reliability · {bid.completedJobs} completed</small><BidTrust bid={bid} />{bid.feeCents !== null && bid.feeCents !== undefined && <small>FreightBid fee {money(bid.feeCents)} ({bid.feePercent}%)</small>}</div><div className="bid-price"><strong className="mono">{money(bid.priceCents)}</strong><span>ETA {bid.etaHours}h</span><span className={`status-pill ${statusTone(bid.status)}`}>{bid.status.replaceAll('_', ' ')}</span></div></div>{isOwner && load.status === 'bidding' && bid.status === 'open' && <button className="button button-primary button-full bid-accept" disabled={acceptBid.isPending} onClick={() => chooseBid(bid.id)} data-testid={`button-accept-bid-${bid.id}`}><Check size={16} /> Accept operator</button>}</article>)}</div> : <EmptyState icon={<BriefcaseBusiness />} title="No bids yet" text="Operators are reviewing this route. New offers appear here as they arrive." />}
     {!isOwner && user.role === 'operator' && load.status === 'bidding' && <form onSubmit={submitBid} className="form-card form-stack bid-form">
       <div className="form-section-title"><span className="step-number">+</span><div><h2>Make your offer</h2><p>Put forward a competitive price and arrival estimate.</p></div></div>
       <Field label="Registered truck"><select name="truckId" value={selectedTruck?.id ? String(selectedTruck.id) : ''} onChange={event => setSelectedBidTruckId(event.target.value)} required data-testid="select-bid-truck"><option value="" disabled>Select a truck that can carry this load</option>{compatibleTrucks.map(truck => <option key={truck.id} value={truck.id}>{truck.plate} · {truck.description} · {truck.payloadTonnes} t</option>)}</select><small className="field-hint">Only trucks with enough registered payload are available for this load.</small></Field>
       <div className="quote-breakdown"><div><span>Minimum for selected truck</span><strong className="mono">{money(bidMinimumCents)}</strong></div><small>{load.distanceKm} km · price is recalculated for the selected truck before bidding</small></div>
-      <div className="field-row"><Field label="Price (USD)"><div className="money-input"><span>$</span><input name="price" type="number" required min={(bidMinimumCents / 100).toFixed(2)} step="5" defaultValue={(bidMinimumCents / 100).toFixed(2)} key={`${selectedTruck?.id ?? 'none'}-${bidMinimumCents}`} data-testid="input-bid-price" /></div></Field><Field label="ETA (hours)"><input name="eta" type="number" min="1" required placeholder="e.g. 8" data-testid="input-bid-eta" /></Field></div>
+      <div className="field-row"><Field label="Price (USD)"><div className="money-input"><span>$</span><input name="price" type="number" required min={(bidMinimumCents / 100).toFixed(2)} step="5" defaultValue={(bidMinimumCents / 100).toFixed(2)} onInput={event => setOfferCents(Math.round(Number(event.currentTarget.value) * 100))} key={`${selectedTruck?.id ?? 'none'}-${bidMinimumCents}`} data-testid="input-bid-price" /></div></Field><Field label="ETA (hours)"><input name="eta" type="number" min="1" required placeholder="e.g. 8" data-testid="input-bid-eta" /></Field></div>
+      <BidFeeEstimate priceCents={offerCents ?? bidMinimumCents} />
       {selectedTruck && <div className="registered-truck-summary"><small>SELECTED VEHICLE</small><b>{selectedTruck.payloadTonnes ?? '—'} t payload</b><span>{selectedTruck.description} · {selectedTruck.plate}</span>{!operatorProfile.data?.approved && <small>Profile changes require operator approval before bidding.</small>}</div>}
       {bidError && <div className="inline-error">{bidError}</div>}
       {!operatorProfile.isLoading && !operatorProfile.isError && compatibleTrucks.length === 0 && <div className="notice-box"><Truck size={18} /><p>No registered truck has enough payload capacity for this load. Add or update a truck in your profile.</p></div>}
@@ -512,7 +536,7 @@ function JobsPage({ user }: { user: User }) {
         const canCancel = ['accepted', 'en_route'].includes(job.status.toLowerCase());
         const canReportNoShow = user.role === 'shipper' && job.status.toLowerCase() === 'accepted';
         const canDispute = user.role === 'shipper' && job.status.toLowerCase() === 'in_transit';
-        return <article className="job-card" key={job.id} data-testid={`card-job-${job.id}`}><div className="job-card-top"><span className="job-reference">JOB #{job.id}</span><span className={`status-pill ${statusTone(job.status)}`}>{job.status.replaceAll('_', ' ')}</span></div><div className="job-route"><b>{job.load.pickup}</b><span><ArrowRight size={16} /> {job.load.distanceKm} km</span><b>{job.load.dropoff}</b></div><StatusStepper status={job.status} /><div className="job-info-row"><span><Truck size={15} /> {job.bid.operatorName}</span><strong className="mono">{money(job.bid.priceCents)}</strong></div>
+        return <article className="job-card" key={job.id} data-testid={`card-job-${job.id}`}><div className="job-card-top"><span className="job-reference">JOB #{job.id}</span><span className={`status-pill ${statusTone(job.status)}`}>{job.status.replaceAll('_', ' ')}</span></div><div className="job-route"><b>{job.load.pickup}</b><span><ArrowRight size={16} /> {job.load.distanceKm} km</span><b>{job.load.dropoff}</b></div><StatusStepper status={job.status} /><div className="job-info-row"><span><Truck size={15} /> {job.bid.operatorName} <LevelBadge name={job.bid.levelName} /></span><strong className="mono">{money(job.bid.priceCents)}</strong></div>
             {user.role === 'shipper' && job.deliveryCode && <div className="delivery-code-panel" data-testid={`delivery-code-${job.id}`}><div><span>DELIVERY CONFIRMATION CODE</span><small>Keep it private until the load is delivered, then give it to your operator.</small></div><strong className="mono" aria-label={`Delivery code ${job.deliveryCode}`}>{job.deliveryCode}</strong></div>}
             {next === 'loaded' && <PhotoUploadField label="Pickup confirmation photos (required)" value={photosByAction[photoKey] || []} onChange={paths => setPhotosByAction({ ...photosByAction, [photoKey]: paths })} onBusyChange={busy => setUploadingJobPhotos(current => ({ ...current, [photoKey]: busy }))} maxFiles={4} testId={`input-job-pickup-photos-${job.id}`} />}
            {next === 'delivered' && <PhotoUploadField label="Delivery confirmation photos (required)" value={photosByAction[photoKey] || []} onChange={paths => setPhotosByAction({ ...photosByAction, [photoKey]: paths })} onBusyChange={busy => setUploadingJobPhotos(current => ({ ...current, [photoKey]: busy }))} maxFiles={4} testId={`input-job-delivery-photos-${job.id}`} />}
@@ -527,7 +551,7 @@ function JobsPage({ user }: { user: User }) {
   </div>;
 }
 
-function WalletPage() {
+function WalletPage({ user }: { user: User }) {
   const qc = useQueryClient();
   const walletQuery = useGetWallet({ query: { queryKey: getGetWalletQueryKey(), refetchInterval: 5000 } });
   const topUp = useCreateTopUp();
@@ -546,7 +570,7 @@ function WalletPage() {
   if (walletQuery.isError || !walletQuery.data) return <QueryError text="Wallet information could not load." retry={() => walletQuery.refetch()} />;
   const wallet = walletQuery.data;
   return <div className="page narrow-page">
-    <div className="page-heading"><div><span className="eyebrow">MONEY / WALLET</span><h1>Clear money, clear miles.</h1><p>Track available funds, holds and wallet activity.</p></div></div>
+    <div className="page-heading"><div><span className="eyebrow">MONEY / WALLET</span><h1>Clear money, clear miles.</h1><p>Track available funds, holds and wallet activity.</p></div>{user.role === 'operator' && <Link href="/fees" className="button button-outline" data-testid="link-fees-wallet"><Percent size={16} /> Fees and levels</Link>}</div>
     <section className="wallet-hero"><div className="wallet-label"><WalletCards size={18} /> AVAILABLE BALANCE</div><div className="wallet-amount mono">{money(wallet.availableCents)}</div><div className="wallet-foot"><span>Wallet balance <b className="mono">{money(wallet.balanceCents)}</b></span><span>On hold <b className="mono">{money(wallet.holdCents)}</b></span></div><div className="wallet-pattern" aria-hidden="true"><span /><span /><span /></div></section>
     <div className="wallet-stats"><div><small>Open bid reserve</small><strong className="mono">{money(wallet.openBidReserveCents)}</strong></div><div><small>Current holds</small><strong className="mono">{money(wallet.holdCents)}</strong></div></div>
     <form className="form-card form-stack topup-form" onSubmit={submit}><div className="form-section-title"><span className="step-number"><Plus size={17} /></span><div><h2>Simulated top-up</h2><p>Test funds for a smoother booking flow.</p></div></div><Field label="Amount (USD)"><div className="money-input"><span>$</span><input name="amount" type="number" min="1" step="0.01" required placeholder="100.00" data-testid="input-topup-amount" /></div></Field><Field label="Payment method"><select name="method" defaultValue="ecocash" data-testid="select-topup-method"><option value="ecocash">EcoCash</option><option value="innbucks">InnBucks</option><option value="onemoney">OneMoney</option><option value="card">Card</option></select></Field>{error && <div className="inline-error">{error}</div>}{notice && <div className="success-banner"><CheckCircle2 size={17} /> {notice}</div>}<button className="button button-primary button-full" disabled={topUp.isPending} data-testid="button-topup">{topUp.isPending ? 'Adding funds…' : 'Add test funds'} <ArrowRight size={16} /></button></form>
@@ -646,6 +670,8 @@ function ProfilePage({ user }: { user: User }) {
         </form>
       </Form>
     </>}
+    {user.role === 'operator' && <Link href="/fees" className="wallet-mini" data-testid="link-fees-profile"><div><Award size={18} /><span>Fees and levels</span></div><ChevronRight size={18} /></Link>}
+    {(user.role === 'shipper' || user.role === 'operator') && <MyAgentSection />}
     {user.role !== 'admin' && <section className="wallet-mini"><div><WalletCards size={18} /><span>Wallet available</span></div><strong className="mono">{money(wallet.data?.availableCents)}</strong><Link href="/wallet"><ChevronRight size={18} /></Link></section>}
     <section className="content-section"><div className="section-heading"><div><span className="eyebrow">NETWORK STANDING</span><h2>Built on follow-through</h2></div></div><div className="trust-panel"><ShieldCheck size={24} /><p>Your reliability score reflects completed deliveries and verified activity across the FreightBid network.</p><strong>{dash.data?.reliabilityScore ?? user.reliabilityScore}<small> / 100</small></strong></div></section>
   </div>;
@@ -664,6 +690,18 @@ function AdminLoadsPage() {
   </div>;
 }
 
+type AdminTab = 'overview' | 'approvals' | 'disputes' | 'pricing' | 'agents' | 'payouts' | 'levels' | 'perks';
+const ADMIN_TABS: { value: AdminTab; label: string; icon: typeof Gauge }[] = [
+  { value: 'overview', label: 'Overview', icon: Gauge },
+  { value: 'approvals', label: 'Approvals', icon: FileCheck2 },
+  { value: 'disputes', label: 'Disputes', icon: Gavel },
+  { value: 'pricing', label: 'Pricing', icon: Fuel },
+  { value: 'agents', label: 'Agents', icon: UserPlus },
+  { value: 'payouts', label: 'Payouts', icon: Coins },
+  { value: 'levels', label: 'Levels', icon: Award },
+  { value: 'perks', label: 'Perks', icon: Gift },
+];
+
 function AdminPage() {
   const qc = useQueryClient();
   const summary = useGetAdminSummary({ query: { queryKey: getGetAdminSummaryQueryKey(), refetchInterval: 5000 } });
@@ -673,7 +711,7 @@ function AdminPage() {
   const decide = useDecideOperator();
   const update = useUpdatePlatformSettings();
   const resolve = useResolveDispute();
-  const [tab, setTab] = useState<'overview' | 'approvals' | 'disputes' | 'pricing'>('overview');
+  const [tab, setTab] = useState<AdminTab>('overview');
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [disputeError, setDisputeError] = useState('');
@@ -723,8 +761,8 @@ function AdminPage() {
   return <div className="page">
     <div className="page-heading"><div><span className="eyebrow">FREIGHTBID / ADMINISTRATION</span><h1>Keep the network moving.</h1><p>Marketplace health, operator trust and pricing controls.</p></div></div>
     {error && <div className="inline-error page-error">{error}</div>}
-    <div className="admin-tabs">{(['overview', 'approvals', 'disputes', 'pricing'] as const).map(value => <button key={value} className={tab === value ? 'active' : ''} onClick={() => setTab(value)} data-testid={`button-admin-${value}`}>{value === 'overview' ? <Gauge size={16} /> : value === 'approvals' ? <FileCheck2 size={16} /> : value === 'disputes' ? <Gavel size={16} /> : <Fuel size={16} />}{value === 'overview' ? 'Overview' : value === 'approvals' ? `Approvals${pending.length ? ` · ${pending.length}` : ''}` : value === 'disputes' ? `Disputes${disputes.data?.length ? ` · ${disputes.data.length}` : ''}` : 'Pricing'}</button>)}</div>
-    {tab === 'overview' && <><div className="admin-metrics"><Metric label="Network users" value={summary.data?.users ?? 0} icon={<Users />} /><Metric label="Active loads" value={summary.data?.activeLoads ?? 0} icon={<Package />} /><Metric label="Pending operators" value={summary.data?.pendingOperators ?? 0} icon={<FileCheck2 />} /><Metric label="Revenue to date" value={money(summary.data?.revenueCents)} icon={<Banknote />} /></div><section className="content-section"><div className="section-heading"><div><span className="eyebrow">MARKET PULSE</span><h2>Revenue activity</h2></div><span className="refresh-note"><span className="live-dot" /> Live</span></div>{summary.data?.recentRevenue?.length ? <div className="revenue-chart">{summary.data.recentRevenue.map((item, index) => { const max = Math.max(...summary.data!.recentRevenue.map(d => d.amountCents), 1); return <div className="revenue-day" key={`${item.day}-${index}`}><div className="revenue-bar-wrap"><span className="revenue-value mono">{money(item.amountCents)}</span><div className="revenue-bar" style={{ height: `${Math.max(8, item.amountCents / max * 100)}%` }} /></div><small>{item.day}</small></div>; })}</div> : <EmptyState icon={<Activity />} title="No revenue activity yet" text="Recent platform revenue will be shown here." />}<div className="admin-summary-foot"><span><CircleHelp size={16} /> Open disputes</span><strong>{summary.data?.openDisputes ?? 0}</strong></div></section></>}
+    <div className="admin-tabs">{ADMIN_TABS.map(({ value, label, icon: Icon }) => <button key={value} className={tab === value ? 'active' : ''} onClick={() => setTab(value)} data-testid={`button-admin-${value}`}><Icon size={16} />{value === 'approvals' ? `${label}${pending.length ? ` · ${pending.length}` : ''}` : value === 'disputes' ? `${label}${disputes.data?.length ? ` · ${disputes.data.length}` : ''}` : label}</button>)}</div>
+    {tab === 'overview' && <><div className="admin-metrics"><Metric label="Network users" value={summary.data?.users ?? 0} icon={<Users />} /><Metric label="Active loads" value={summary.data?.activeLoads ?? 0} icon={<Package />} /><Metric label="Pending operators" value={summary.data?.pendingOperators ?? 0} icon={<FileCheck2 />} /><Metric label="Revenue to date" value={money(summary.data?.revenueCents)} icon={<Banknote />} /><Metric label="Fees before agents" value={money(summary.data?.grossRevenueCents)} icon={<Banknote />} /><Metric label="Agent earnings" value={money(summary.data?.agentEarningsCents)} icon={<Coins />} /><Metric label="Fees given up for levels this month" value={money(summary.data?.feesGivenUpThisMonthCents)} icon={<Award />} /></div><section className="content-section"><div className="section-heading"><div><span className="eyebrow">MARKET PULSE</span><h2>Revenue activity</h2></div><span className="refresh-note"><span className="live-dot" /> Live</span></div>{summary.data?.recentRevenue?.length ? <div className="revenue-chart">{summary.data.recentRevenue.map((item, index) => { const max = Math.max(...summary.data!.recentRevenue.map(d => d.amountCents), 1); return <div className="revenue-day" key={`${item.day}-${index}`}><div className="revenue-bar-wrap"><span className="revenue-value mono">{money(item.amountCents)}</span><div className="revenue-bar" style={{ height: `${Math.max(8, item.amountCents / max * 100)}%` }} /></div><small>{item.day}</small></div>; })}</div> : <EmptyState icon={<Activity />} title="No revenue activity yet" text="Recent platform revenue will be shown here." />}<div className="admin-summary-foot"><span><CircleHelp size={16} /> Open disputes</span><strong>{summary.data?.openDisputes ?? 0}</strong></div></section></>}
     {tab === 'approvals' && <section className="content-section admin-section"><div className="section-heading"><div><span className="eyebrow">TRUST & SAFETY</span><h2>Operator approvals</h2></div><span className="count-badge">{pending.length} awaiting review</span></div>{pending.length ? <div className="operator-list">{pending.map(operator => <article className="operator-card" key={operator.id}><div className="operator-profile"><span className="avatar">{operator.name.slice(0, 1)}</span><div><b>{operator.name}</b><small>{operator.email}</small><span>{operator.trucks.length ? `${operator.trucks.length} registered truck${operator.trucks.length === 1 ? '' : 's'}` : 'Truck details not supplied'}</span><small>{operator.completedJobs} completed · {operator.reliabilityScore}% reliability</small></div></div>{operator.trucks.length > 0 && <div className="operator-review-trucks">{operator.trucks.map(truck => <div className="operator-review-truck" key={truck.id} data-testid={`review-truck-${truck.id}`}><b>{truck.truckClass} · {truck.payloadTonnes ?? 'Capacity not set'}{truck.payloadTonnes !== null ? ' t' : ''}</b><span>{truck.description} · {truck.plate}</span><small><FileCheck2 size={13} /> {truck.documents.length} document{truck.documents.length === 1 ? '' : 's'} submitted</small></div>)}</div>}<div className="button-row"><button className="button button-outline danger-text" onClick={() => mutateDecision(operator.id, false)} disabled={decide.isPending} data-testid={`button-reject-${operator.id}`}><X size={16} /> Decline</button><button className="button button-primary button-grow" onClick={() => mutateDecision(operator.id, true)} disabled={decide.isPending} data-testid={`button-approve-${operator.id}`}><Check size={16} /> Approve operator</button></div></article>)}</div> : <EmptyState icon={<BadgeCheck />} title="All operators reviewed" text="New operator applications will appear here." />}</section>}
     {tab === 'disputes' && <section className="content-section admin-section"><div className="section-heading"><div><span className="eyebrow">TRUST & SAFETY</span><h2>Dispute resolution</h2></div><span className="refresh-note"><span className="live-dot" /> Live queue</span></div>
       <p className="section-intro">Review the reported issue and record a resolution for the delivery.</p>
@@ -738,6 +776,10 @@ function AdminPage() {
         <button className="button button-primary button-full" onClick={() => resolveCase(dispute.id, resolutionById[dispute.id] || 'complete_job')} disabled={resolve.isPending} data-testid={`button-resolve-dispute-${dispute.id}`}>{resolve.isPending ? 'Recording resolution…' : 'Confirm resolution'} <Check size={16} /></button>
       </article>)}</div> : <EmptyState icon={<Gavel />} title="No disputes to resolve" text="New delivery disputes will appear in this queue." />}</section>}
     {tab === 'pricing' && <form className="form-card form-stack settings-form" onSubmit={saveSettings}><div className="form-section-title"><span className="step-number"><Fuel size={17} /></span><div><h2>Marketplace pricing</h2><p>Update the platform's fee and fuel assumptions.</p></div></div><div className="settings-grid"><Field label="Commission (%)"><input name="commissionPercent" type="number" min="0" step="0.1" defaultValue={s?.commissionPercent} /></Field><Field label="Minimum commission (USD)"><input name="minimumCommissionCents" type="number" min="0" step="0.01" defaultValue={(s?.minimumCommissionCents || 0) / 100} /></Field><Field label="Booking deposit (USD)"><input name="bookingDepositCents" type="number" min="0" step="0.01" defaultValue={(s?.bookingDepositCents || 0) / 100} /></Field><Field label="Grace period (minutes)"><input name="graceMinutes" type="number" min="0" step="1" defaultValue={s?.graceMinutes} /></Field><Field label="Diesel price (USD / litre)"><input name="dieselPriceCentsPerLitre" type="number" min="0" step="0.01" defaultValue={(s?.dieselPriceCentsPerLitre || 0) / 100} /></Field><Field label="Margin (%)"><input name="marginPercent" type="number" min="0" step="0.1" defaultValue={s?.marginPercent} /></Field><Field label="Road factor"><input name="roadFactor" type="number" min="0" step="0.01" defaultValue={s?.roadFactor} /></Field><Field label="Return share"><input name="returnShare" type="number" min="0" step="0.01" defaultValue={s?.returnShare} /></Field></div><div className="class-settings"><div><h3>Truck class pricing</h3><p>Set payload, consumption, and minimum fare for each truck class.</p></div>{truckClasses.map((truckClass, index) => <div className="class-settings-row" key={truckClass.name}><strong>{truckClass.name}</strong><Field label="Payload (t)"><input type="number" min="0.1" step="0.1" value={truckClass.payloadTonnes} onChange={event => setTruckClasses(current => current.map((item, i) => i === index ? { ...item, payloadTonnes: Number(event.target.value) } : item))} /></Field><Field label="Empty L / 100 km"><input type="number" min="0" step="0.1" value={truckClass.emptyLitresPer100km} onChange={event => setTruckClasses(current => current.map((item, i) => i === index ? { ...item, emptyLitresPer100km: Number(event.target.value) } : item))} /></Field><Field label="Loaded L / 100 km"><input type="number" min="0" step="0.1" value={truckClass.fullLitresPer100km} onChange={event => setTruckClasses(current => current.map((item, i) => i === index ? { ...item, fullLitresPer100km: Number(event.target.value) } : item))} /></Field><Field label="Minimum fare (USD)"><input type="number" min="0" step="0.01" value={(truckClass.minimumFareCents / 100).toFixed(2)} onChange={event => setTruckClasses(current => current.map((item, i) => i === index ? { ...item, minimumFareCents: Math.round(Number(event.target.value) * 100) } : item))} /></Field></div>)}</div>{error && <div className="inline-error">{error}</div>}{saved && <div className="success-banner"><CheckCircle2 size={16} /> Pricing settings saved.</div>}<button className="button button-primary button-full" disabled={update.isPending} data-testid="button-save-settings">{update.isPending ? 'Saving…' : 'Save pricing settings'} <Check size={17} /></button></form>}
+    {tab === 'agents' && <AdminAgentsTab />}
+    {tab === 'payouts' && <AdminPayoutsTab />}
+    {tab === 'levels' && <AdminLevelsTab />}
+    {tab === 'perks' && <AdminPerksTab />}
   </div>;
 }
 
@@ -751,14 +793,6 @@ function StatusStepper({ status }: { status: string }) {
 
 function TimelineStop({ type, label, value, sub }: { type: string; label: string; value: string; sub: string }) {
   return <div className="timeline-stop"><span className={`stop-dot ${type}`} /><div><small>{label}</small><b>{value}</b><span>{sub}</span></div></div>;
-}
-
-function Metric({ label, value, icon }: { label: string; value: string | number; icon: ReactNode }) {
-  return <div className="metric-card"><span className="metric-icon">{icon}</span><div><small>{label}</small><strong data-testid={`metric-${label.toLowerCase().replaceAll(' ', '-')}`}>{value}</strong></div></div>;
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="field"><span className="field-label">{label}</span>{children}</label>;
 }
 
 function PhotoUploadField({ label, value, onChange, onBusyChange, maxFiles = 4, testId }: {
@@ -849,30 +883,6 @@ function PhotoUploadField({ label, value, onChange, onBusyChange, maxFiles = 4, 
     {uploads.length > 0 && <ul className="upload-status-list">{uploads.map(item => <li className={item.error ? 'upload-failed' : item.objectPath ? 'upload-done' : ''} key={item.id}><span className="upload-state-dot" /><span><b>{item.name}</b><small>{item.error || item.label}</small></span></li>)}</ul>}
     {value.length > 0 && <div className="photo-preview-grid">{value.map((path, index) => <div className="photo-preview" key={`${path}-${index}`}><img src={storagePhotoUrl(path)} alt={`${label} ${index + 1}`} /><button type="button" onClick={() => removePhoto(path)} aria-label={`Remove ${label} ${index + 1}`} data-testid={`button-remove-${testId}-${index}`}><X size={14} /></button></div>)}</div>}
   </div>;
-}
-
-function PageLoading() {
-  return <div className="page"><div className="skeleton-heading" /><div className="skeleton-grid"><div /><div /><div /></div><div className="skeleton-block" /><div className="skeleton-block short" /></div>;
-}
-
-function SkeletonList() {
-  return <div className="skeleton-list"><div /><div /><div /></div>;
-}
-
-function QueryError({ text, retry }: { text: string; retry: () => void }) {
-  return <div className="error-state"><span><Activity size={20} /></span><div><b>Couldn’t load this view</b><p>{text}</p><button className="button button-outline" onClick={retry} data-testid="button-retry">Try again</button></div></div>;
-}
-
-function EmptyState({ icon, title, text, action }: { icon: ReactNode; title: string; text: string; action?: ReactNode }) {
-  return <div className="empty-state"><span className="empty-icon">{icon}</span><h3>{title}</h3><p>{text}</p>{action}</div>;
-}
-
-function statusTone(status: string) {
-  const value = status.toLowerCase();
-  if (['completed', 'delivered', 'approved'].includes(value)) return 'tone-green';
-  if (['cancelled', 'canceled', 'rejected', 'disputed'].includes(value)) return 'tone-red';
-  if (['open', 'pending', 'booked', 'accepted'].includes(value)) return 'tone-amber';
-  return 'tone-slate';
 }
 
 export default App;
