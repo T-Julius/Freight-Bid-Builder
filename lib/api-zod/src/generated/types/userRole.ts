@@ -13,4 +13,5 @@ export const UserRole = {
   shipper: 'shipper',
   operator: 'operator',
   admin: 'admin',
+  agent: 'agent',
 } as const;

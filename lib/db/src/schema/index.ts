@@ -19,3 +19,4 @@
 
 export * from "./freightbid";
 export * from "./blobs";
+export * from "./program";

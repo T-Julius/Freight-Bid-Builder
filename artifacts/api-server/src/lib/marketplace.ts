@@ -13,6 +13,8 @@ import {
   type Load,
 } from "@workspace/db";
 import { DEFAULT_TRUCK_CLASSES, type TruckClass } from "./freightMath";
+import { bidRatesTable, ratingsTable } from "@workspace/db";
+import { firstLookUntil, levelNameFor, programSettings } from "./program";
 
 export async function platformSettings() {
   let [settings] = await db.select().from(settingsTable).limit(1);
@@ -124,17 +126,32 @@ export async function loadView(load: Load) {
     status: load.status,
     bidCount: Number(countRow?.count ?? 0),
     createdAt: load.createdAt,
+    firstLookUntil: load.status === "bidding" ? firstLookUntil(load, await programSettings())?.toISOString() ?? null : null,
   };
 }
 
-export async function bidView(bid: Bid) {
+export async function bidView(bid: Bid, viewer?: { id: number; role: string }) {
   const [operator] = await db.select().from(usersTable).where(eq(usersTable.id, bid.operatorId)).limit(1);
   const [truck] = bid.truckId
     ? await db.select().from(trucksTable).where(eq(trucksTable.id, bid.truckId)).limit(1)
     : [];
   const settings = await platformSettings();
+  const [[ratings], [rate], levelName] = await Promise.all([
+    db.select({ avg: sql<number | null>`avg(${ratingsTable.stars})`, count: sql<number>`count(*)` })
+      .from(ratingsTable).where(eq(ratingsTable.operatorId, bid.operatorId)),
+    db.select().from(bidRatesTable).where(eq(bidRatesTable.bidId, bid.id)).limit(1),
+    operator ? levelNameFor(operator) : Promise.resolve(null),
+  ]);
+  const ratingsCount = Number(ratings?.count ?? 0);
+  // Only the driver who placed the bid and the administrator see FreightBid's fee on it.
+  const showFee = viewer !== undefined && (viewer.id === bid.operatorId || viewer.role === "admin");
   return {
     id: bid.id,
+    levelName,
+    averageStars: ratingsCount > 0 && ratings?.avg !== null ? Math.round(Number(ratings?.avg) * 10) / 10 : null,
+    ratingsCount,
+    feeCents: showFee ? bid.commissionCents : null,
+    feePercent: showFee ? rate?.feePercent ?? null : null,
     loadId: bid.loadId,
     operatorId: bid.operatorId,
     operatorName: operator?.name ?? "Operator",
@@ -152,7 +169,7 @@ export async function bidView(bid: Bid) {
   };
 }
 
-export async function jobView(job: Job, viewerId: number) {
+export async function jobView(job: Job, viewerId: number, viewer?: { id: number; role: string }) {
   const [load] = await db.select().from(loadsTable).where(eq(loadsTable.id, job.loadId)).limit(1);
   const [bid] = await db.select().from(bidsTable).where(eq(bidsTable.id, job.bidId)).limit(1);
   const [shipper] = await db.select().from(usersTable).where(eq(usersTable.id, job.shipperId)).limit(1);
@@ -162,7 +179,7 @@ export async function jobView(job: Job, viewerId: number) {
   return {
     id: job.id,
     load: await loadView(load),
-    bid: await bidView(bid),
+    bid: await bidView(bid, viewer ?? { id: viewerId, role: "" }),
     status: job.status,
     shipperPhone: participant && viewerId === job.operatorId ? shipper?.phone ?? null : null,
     operatorPhone: participant && viewerId === job.shipperId ? operator?.phone ?? null : null,

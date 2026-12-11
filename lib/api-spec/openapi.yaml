@@ -16,6 +16,9 @@ tags:
   - name: wallet
   - name: admin
   - name: storage
+  - name: agents
+  - name: levels
+  - name: perks
 paths:
   /healthz:
     get:
@@ -489,6 +492,521 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlatformSettings"
+  /agent-codes/{code}:
+    get:
+      operationId: checkAgentCode
+      tags: [agents]
+      summary: Check whether an agent code is active
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentCodeCheck"
+  /me/agent:
+    get:
+      operationId: getMyAgent
+      tags: [agents]
+      summary: Get the agent who signed up this account
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyAgent"
+  /me/agent/report:
+    post:
+      operationId: reportMyAgent
+      tags: [agents]
+      summary: Report a problem with the agent who signed up this account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentReportInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+  /me/notices:
+    get:
+      operationId: listNotices
+      tags: [levels]
+      summary: List in-app notices
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notice"
+  /me/notices/{id}/read:
+    post:
+      operationId: markNoticeRead
+      tags: [levels]
+      summary: Mark a notice as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+  /me/levels:
+    get:
+      operationId: getMyLevel
+      tags: [levels]
+      summary: Get the driver level, rate table and own numbers
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverLevelStatus"
+  /perks:
+    get:
+      operationId: listPerks
+      tags: [perks]
+      summary: List partner perks for drivers
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Perk"
+  /perks/{id}/claims:
+    post:
+      operationId: claimPerk
+      tags: [perks]
+      summary: Claim a partner perk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerkClaim"
+  /agent/home:
+    get:
+      operationId: getAgentHome
+      tags: [agents]
+      summary: Agent home figures
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentHome"
+  /agent/signups:
+    get:
+      operationId: listAgentSignups
+      tags: [agents]
+      summary: Drivers and customers this agent signed up
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentSignup"
+  /agent/earnings:
+    get:
+      operationId: listAgentEarnings
+      tags: [agents]
+      summary: This agent's earnings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentEarning"
+  /agent/rules:
+    get:
+      operationId: getAgentRules
+      tags: [agents]
+      summary: Conduct rules and agreement date
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRules"
+  /admin/agents:
+    get:
+      operationId: listAgents
+      tags: [admin]
+      summary: List agents with figures
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAgentList"
+    post:
+      operationId: createAgent
+      tags: [admin]
+      summary: Create an agent account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentCreateInput"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAgentDetail"
+  /admin/agents/{id}:
+    get:
+      operationId: getAgent
+      tags: [admin]
+      summary: Get one agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAgentDetail"
+    put:
+      operationId: updateAgent
+      tags: [admin]
+      summary: Edit agent details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentUpdateInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAgentDetail"
+  /admin/agents/{id}/status:
+    post:
+      operationId: changeAgentStatus
+      tags: [admin]
+      summary: Suspend, reactivate or end an agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentStatusInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAgentDetail"
+  /admin/agent-links:
+    post:
+      operationId: moveAgentLink
+      tags: [admin]
+      summary: Link, move or unlink an account and agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentLinkInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+  /admin/agent-complaints/{id}/note:
+    post:
+      operationId: noteAgentComplaint
+      tags: [admin]
+      summary: Add a note to a complaint
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplaintNoteInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+  /admin/agent-earnings/{id}/decision:
+    post:
+      operationId: decideAgentEarning
+      tags: [admin]
+      summary: Approve or cancel an agent earning
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EarningDecisionInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+  /admin/payouts:
+    get:
+      operationId: getPayouts
+      tags: [admin]
+      summary: Monthly agent payouts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutsView"
+    post:
+      operationId: markPayoutPaid
+      tags: [admin]
+      summary: Mark an agent payout as paid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutsView"
+  /admin/program-settings:
+    get:
+      operationId: getProgramSettings
+      tags: [admin]
+      summary: Agent, level and reward settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramSettings"
+    put:
+      operationId: updateProgramSettings
+      tags: [admin]
+      summary: Update agent and reward settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgramSettingsInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramSettings"
+  /admin/levels:
+    put:
+      operationId: updateLevelConfig
+      tags: [admin]
+      summary: Save driver level figures for the next review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LevelConfig"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramSettings"
+  /admin/levels/preview:
+    post:
+      operationId: previewLevelConfig
+      tags: [admin]
+      summary: Preview driver levels under new figures
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LevelConfig"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LevelPreview"
+  /admin/levels/review:
+    post:
+      operationId: runLevelReviewNow
+      tags: [admin]
+      summary: Run the monthly level review now (test mode only)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LevelReviewResult"
+  /admin/perks:
+    get:
+      operationId: listAdminPerks
+      tags: [admin]
+      summary: List all perks with claim counts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminPerk"
+    post:
+      operationId: createPerk
+      tags: [admin]
+      summary: Add a partner perk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PerkInput"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPerk"
+  /admin/perks/{id}:
+    put:
+      operationId: updatePerk
+      tags: [admin]
+      summary: Edit a partner perk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PerkInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPerk"
+  /admin/perks/{id}/end:
+    post:
+      operationId: endPerk
+      tags: [admin]
+      summary: End a partner perk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPerk"
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -592,7 +1110,7 @@ components:
         id: { type: integer }
         name: { type: string }
         email: { type: string }
-        role: { type: string, enum: [shipper, operator, admin] }
+        role: { type: string, enum: [shipper, operator, admin, agent] }
         reliabilityScore: { type: integer }
         completedJobs: { type: integer }
         operatorApproved: { type: boolean }
@@ -610,6 +1128,8 @@ components:
         password: { type: string, minLength: 8 }
         role: { type: string, enum: [shipper, operator] }
         phone: { type: string }
+        agentCode: { type: string }
+        area: { type: string }
       required: [name, email, password, role]
     LoginInput:
       type: object
@@ -651,6 +1171,7 @@ components:
             required: [truckId, minimumCents]
         status: { type: string }
         bidCount: { type: integer }
+        firstLookUntil: { type: ["string", "null"] }
         createdAt: { type: string, format: date-time }
       required: [id, shipperId, shipperName, pickup, pickupLat, pickupLng, dropoff, dropoffLat, dropoffLng, distanceKm, pickupAt, category, weightTonnes, itemCount, loadingHelp, photos, requiredClass, offerCents, minimumCents, fuelLitres, fuelCostCents, status, bidCount, createdAt]
     LoadInput:
@@ -704,9 +1225,14 @@ components:
         etaHours: { type: integer }
         reliabilityScore: { type: integer }
         completedJobs: { type: integer }
+        levelName: { type: ["string", "null"] }
+        averageStars: { type: ["number", "null"] }
+        ratingsCount: { type: integer }
+        feeCents: { type: ["integer", "null"] }
+        feePercent: { type: ["number", "null"] }
         status: { type: string }
         createdAt: { type: string, format: date-time }
-      required: [id, loadId, operatorId, operatorName, truckId, truckClass, truckPayloadTonnes, truckDescription, priceCents, etaHours, reliabilityScore, completedJobs, status, createdAt]
+      required: [id, loadId, operatorId, operatorName, truckId, truckClass, truckPayloadTonnes, truckDescription, priceCents, etaHours, reliabilityScore, completedJobs, levelName, averageStars, ratingsCount, feeCents, feePercent, status, createdAt]
     BidInput:
       type: object
       properties:
@@ -908,6 +1434,9 @@ components:
         pendingOperators: { type: integer }
         openDisputes: { type: integer }
         revenueCents: { type: integer }
+        grossRevenueCents: { type: integer }
+        agentEarningsCents: { type: integer }
+        feesGivenUpThisMonthCents: { type: integer }
         recentRevenue:
           type: array
           items:
@@ -916,7 +1445,429 @@ components:
               day: { type: string, format: date }
               amountCents: { type: integer }
             required: [day, amountCents]
-      required: [users, activeLoads, pendingOperators, openDisputes, revenueCents, recentRevenue]
+      required: [users, activeLoads, pendingOperators, openDisputes, revenueCents, grossRevenueCents, agentEarningsCents, feesGivenUpThisMonthCents, recentRevenue]
+    AgentCodeCheck:
+      type: object
+      properties:
+        active: { type: boolean }
+        agentName: { type: ["string", "null"] }
+      required: [active, agentName]
+    MyAgent:
+      type: object
+      properties:
+        agent:
+          type: ["object", "null"]
+          properties:
+            name: { type: string }
+            area: { type: string }
+          required: [name, area]
+      required: [agent]
+    AgentReportInput:
+      type: object
+      properties:
+        text: { type: string, minLength: 5, maxLength: 2000 }
+      required: [text]
+    Notice:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        body: { type: string }
+        read: { type: boolean }
+        createdAt: { type: string, format: date-time }
+      required: [id, title, body, read, createdAt]
+    LevelRule:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 30 }
+        minStars: { type: ["number", "null"], minimum: 0, maximum: 5 }
+        minRatings: { type: ["integer", "null"], minimum: 0 }
+        minJobs: { type: ["integer", "null"], minimum: 0 }
+        minJobValueCents: { type: ["integer", "null"], minimum: 0 }
+        minReliability: { type: ["integer", "null"], minimum: 0, maximum: 100 }
+        feePercent: { type: ["number", "null"], minimum: 0, maximum: 100 }
+      required: [name, minStars, minRatings, minJobs, minJobValueCents, minReliability, feePercent]
+    LevelConfig:
+      type: object
+      properties:
+        windowDays: { type: integer, enum: [30, 90] }
+        lowestFeePercent: { type: ["number", "null"], minimum: 0, maximum: 100 }
+        levels:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: { $ref: "#/components/schemas/LevelRule" }
+      required: [windowDays, lowestFeePercent, levels]
+    DriverStats:
+      type: object
+      properties:
+        averageStars: { type: ["number", "null"] }
+        ratings: { type: integer }
+        jobs: { type: integer }
+        jobValueCents: { type: integer }
+        reliability: { type: integer }
+      required: [averageStars, ratings, jobs, jobValueCents, reliability]
+    DriverLevelStatus:
+      type: object
+      properties:
+        windowDays: { type: integer }
+        levels:
+          type: array
+          items:
+            type: object
+            properties:
+              level: { type: integer }
+              name: { type: string }
+              minStars: { type: ["number", "null"] }
+              minRatings: { type: ["integer", "null"] }
+              minJobs: { type: ["integer", "null"] }
+              minJobValueCents: { type: ["integer", "null"] }
+              minReliability: { type: ["integer", "null"] }
+              feePercent: { type: number }
+              open: { type: boolean }
+            required: [level, name, minStars, minRatings, minJobs, minJobValueCents, minReliability, feePercent, open]
+        currentLevel: { type: integer }
+        currentLevelName: { type: string }
+        feePercent: { type: number }
+        minimumFeeCents: { type: integer }
+        stats: { $ref: "#/components/schemas/DriverStats" }
+        nextLevelName: { type: ["string", "null"] }
+        nextLevelGaps: { type: array, items: { type: string } }
+        nextReviewOn: { type: string, format: date }
+        suspended: { type: boolean }
+      required: [windowDays, levels, currentLevel, currentLevelName, feePercent, minimumFeeCents, stats, nextLevelName, nextLevelGaps, nextReviewOn, suspended]
+    Perk:
+      type: object
+      properties:
+        id: { type: integer }
+        partner: { type: string }
+        offer: { type: string }
+        levelNames: { type: array, items: { type: string } }
+        howToClaim: { type: string }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        canUse: { type: boolean }
+      required: [id, partner, offer, levelNames, howToClaim, startsOn, endsOn, canUse]
+    PerkClaim:
+      type: object
+      properties:
+        code: { type: string }
+        partner: { type: string }
+        offer: { type: string }
+        driverName: { type: string }
+        plate: { type: string }
+        levelName: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [code, partner, offer, driverName, plate, levelName, createdAt]
+    AdminPerk:
+      type: object
+      properties:
+        id: { type: integer }
+        partner: { type: string }
+        offer: { type: string }
+        levels: { type: array, items: { type: integer } }
+        howToClaim: { type: string }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        ended: { type: boolean }
+        claims: { type: integer }
+        claimsThisMonth: { type: integer }
+      required: [id, partner, offer, levels, howToClaim, startsOn, endsOn, ended, claims, claimsThisMonth]
+    PerkInput:
+      type: object
+      properties:
+        partner: { type: string, minLength: 2 }
+        offer: { type: string, minLength: 2 }
+        levels: { type: array, items: { type: integer, minimum: 0, maximum: 3 }, minItems: 1 }
+        howToClaim: { type: string, minLength: 2 }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        reason: { type: string }
+      required: [partner, offer, levels, howToClaim, startsOn, endsOn]
+    AgentHome:
+      type: object
+      properties:
+        name: { type: string }
+        code: { type: string }
+        joinPath: { type: string }
+        area: { type: string }
+        status: { type: string }
+        earnedThisMonthCents: { type: integer }
+        pendingCents: { type: integer }
+        payableCents: { type: integer }
+        paidToDateCents: { type: integer }
+        signUps: { type: integer }
+      required: [name, code, joinPath, area, status, earnedThisMonthCents, pendingCents, payableCents, paidToDateCents, signUps]
+    AgentSignup:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        area: { type: ["string", "null"] }
+        kind: { type: string, enum: [driver, customer] }
+        signedUpAt: { type: string, format: date-time }
+        stage: { type: string }
+        documentsIn: { type: boolean }
+        approved: { type: boolean }
+        jobsDone: { type: integer }
+        jobsNeeded: { type: integer }
+        rewardStatus: { type: ["string", "null"] }
+        firstJobDone: { type: boolean }
+        shareEndsOn: { type: ["string", "null"], format: date }
+        shareEarnedCents: { type: integer }
+      required: [id, name, area, kind, signedUpAt, stage, documentsIn, approved, jobsDone, jobsNeeded, rewardStatus, firstJobDone, shareEndsOn, shareEarnedCents]
+    AgentEarning:
+      type: object
+      properties:
+        id: { type: integer }
+        personName: { type: string }
+        reason: { type: string }
+        amountCents: { type: integer }
+        status: { type: string }
+        flagReason: { type: ["string", "null"] }
+        cancelReason: { type: ["string", "null"] }
+        payableOn: { type: ["string", "null"], format: date }
+        createdAt: { type: string, format: date-time }
+      required: [id, personName, reason, amountCents, status, flagReason, cancelReason, payableOn, createdAt]
+    AgentRules:
+      type: object
+      properties:
+        agreementAcceptedOn: { type: string }
+        rules: { type: array, items: { type: string } }
+      required: [agreementAcceptedOn, rules]
+    AdminAgentRow:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        area: { type: string }
+        code: { type: string }
+        status: { type: string }
+        signUps: { type: integer }
+        driversAtTarget: { type: integer }
+        customersInShare: { type: integer }
+        payableCents: { type: integer }
+        pendingCents: { type: integer }
+        complaints: { type: integer }
+        warnings: { type: array, items: { type: string } }
+      required: [id, name, area, code, status, signUps, driversAtTarget, customersInShare, payableCents, pendingCents, complaints, warnings]
+    AdminAgentList:
+      type: object
+      properties:
+        activeAgents: { type: integer }
+        activeAgentsEarningThisMonth: { type: integer }
+        complaintsPer20SignUps: { type: number }
+        flaggedEarnings: { type: integer }
+        agents:
+          type: array
+          items: { $ref: "#/components/schemas/AdminAgentRow" }
+      required: [activeAgents, activeAgentsEarningThisMonth, complaintsPer20SignUps, flaggedEarnings, agents]
+    AuditEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        actorName: { type: string }
+        action: { type: string }
+        reason: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, actorName, action, reason, createdAt]
+    AdminAgentDetail:
+      type: object
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        area: { type: string }
+        code: { type: string }
+        joinPath: { type: string }
+        payoutNumber: { type: string }
+        agreementAcceptedOn: { type: string }
+        idDocumentSeen: { type: boolean }
+        status: { type: string }
+        holdPayable: { type: boolean }
+        suspendedAt: { type: ["string", "null"], format: date-time }
+        endedAt: { type: ["string", "null"], format: date-time }
+        signups:
+          type: array
+          items:
+            type: object
+            properties:
+              userId: { type: integer }
+              name: { type: string }
+              email: { type: string }
+              kind: { type: string }
+              stage: { type: string }
+              source: { type: string }
+              signedUpAt: { type: string, format: date-time }
+            required: [userId, name, email, kind, stage, source, signedUpAt]
+        earnings:
+          type: array
+          items: { $ref: "#/components/schemas/AgentEarning" }
+        complaints:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              reportedBy: { type: string }
+              text: { type: string }
+              note: { type: ["string", "null"] }
+              createdAt: { type: string, format: date-time }
+            required: [id, reportedBy, text, note, createdAt]
+        flags:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              reason: { type: string }
+              createdAt: { type: string, format: date-time }
+            required: [id, reason, createdAt]
+        history:
+          type: array
+          items: { $ref: "#/components/schemas/AuditEntry" }
+      required: [id, userId, name, email, phone, area, code, joinPath, payoutNumber, agreementAcceptedOn, idDocumentSeen, status, holdPayable, suspendedAt, endedAt, signups, earnings, complaints, flags, history]
+    AgentCreateInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        phone: { type: string, minLength: 6 }
+        area: { type: string, minLength: 2 }
+        payoutNumber: { type: string, minLength: 6 }
+        agreementAcceptedOn: { type: string, format: date }
+        idDocumentSeen: { type: boolean }
+      required: [name, email, password, phone, area, payoutNumber, agreementAcceptedOn, idDocumentSeen]
+    AgentUpdateInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        phone: { type: string, minLength: 6 }
+        area: { type: string, minLength: 2 }
+        payoutNumber: { type: string, minLength: 6 }
+        agreementAcceptedOn: { type: string, format: date }
+        idDocumentSeen: { type: boolean }
+        reason: { type: string }
+      required: [name, phone, area, payoutNumber, agreementAcceptedOn, idDocumentSeen]
+    AgentStatusInput:
+      type: object
+      properties:
+        action: { type: string, enum: [suspend, reactivate, end, hold_payable, release_payable] }
+        reason: { type: string, minLength: 3 }
+      required: [action, reason]
+    AgentLinkInput:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        agentId: { type: ["integer", "null"] }
+        reason: { type: string, minLength: 3 }
+      required: [email, agentId, reason]
+    ComplaintNoteInput:
+      type: object
+      properties:
+        note: { type: string, minLength: 2 }
+      required: [note]
+    EarningDecisionInput:
+      type: object
+      properties:
+        decision: { type: string, enum: [approve, cancel] }
+        reason: { type: string, minLength: 3 }
+      required: [decision, reason]
+    PayoutsView:
+      type: object
+      properties:
+        month: { type: string }
+        totalPayableCents: { type: integer }
+        ledgerOwedCents: { type: integer }
+        ledgerPaidOutCents: { type: integer }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              agentId: { type: integer }
+              agentName: { type: string }
+              payoutNumber: { type: string }
+              payableCents: { type: integer }
+              earnings: { type: integer }
+              held: { type: boolean }
+            required: [agentId, agentName, payoutNumber, payableCents, earnings, held]
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              agentName: { type: string }
+              amountCents: { type: integer }
+              payoutNumber: { type: string }
+              reference: { type: string }
+              paidAt: { type: string, format: date-time }
+            required: [id, agentName, amountCents, payoutNumber, reference, paidAt]
+      required: [month, totalPayableCents, ledgerOwedCents, ledgerPaidOutCents, lines, history]
+    PayoutInput:
+      type: object
+      properties:
+        agentId: { type: integer }
+        reference: { type: string, minLength: 3 }
+      required: [agentId, reference]
+    ProgramSettings:
+      type: object
+      properties:
+        driverRewardCents: { type: ["integer", "null"] }
+        driverRewardJobs: { type: integer }
+        holdingDays: { type: ["integer", "null"] }
+        customerSharePercent: { type: ["number", "null"] }
+        customerShareMonths: { type: integer }
+        firstLookLevels: { type: array, items: { type: integer } }
+        firstLookMinutes: { type: ["integer", "null"] }
+        urgentPickupHours: { type: ["integer", "null"] }
+        standardFeePercent: { type: number }
+        levelConfig: { $ref: "#/components/schemas/LevelConfig" }
+        nextLevelConfig:
+          oneOf:
+            - $ref: "#/components/schemas/LevelConfig"
+            - type: "null"
+        nextReviewOn: { type: string, format: date }
+        testMode: { type: boolean }
+      required: [driverRewardCents, driverRewardJobs, holdingDays, customerSharePercent, customerShareMonths, firstLookLevels, firstLookMinutes, urgentPickupHours, standardFeePercent, levelConfig, nextLevelConfig, nextReviewOn, testMode]
+    ProgramSettingsInput:
+      type: object
+      properties:
+        driverRewardCents: { type: ["integer", "null"], minimum: 0 }
+        driverRewardJobs: { type: integer, minimum: 1, maximum: 50 }
+        holdingDays: { type: ["integer", "null"], minimum: 0, maximum: 365 }
+        customerSharePercent: { type: ["number", "null"], minimum: 0, maximum: 100 }
+        customerShareMonths: { type: integer, minimum: 3, maximum: 6 }
+        firstLookLevels: { type: array, items: { type: integer, minimum: 1, maximum: 3 } }
+        firstLookMinutes: { type: ["integer", "null"], minimum: 0, maximum: 1440 }
+        urgentPickupHours: { type: ["integer", "null"], minimum: 0, maximum: 720 }
+      required: [driverRewardCents, driverRewardJobs, holdingDays, customerSharePercent, customerShareMonths, firstLookLevels, firstLookMinutes, urgentPickupHours]
+    LevelPreview:
+      type: object
+      properties:
+        drivers: { type: integer }
+        counts:
+          type: array
+          items:
+            type: object
+            properties:
+              level: { type: integer }
+              name: { type: string }
+              drivers: { type: integer }
+            required: [level, name, drivers]
+        feeGivenUpPerMonthCents: { type: integer }
+      required: [drivers, counts, feeGivenUpPerMonthCents]
+    LevelReviewResult:
+      type: object
+      properties:
+        month: { type: string }
+        drivers: { type: integer }
+        changed: { type: integer }
+      required: [month, drivers, changed]
     UploadUrlInput:
       type: object
       properties:

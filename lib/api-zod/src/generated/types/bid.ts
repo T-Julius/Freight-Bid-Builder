@@ -23,6 +23,15 @@ export interface Bid {
   etaHours: number;
   reliabilityScore: number;
   completedJobs: number;
+  /** @nullable */
+  levelName: string | null;
+  /** @nullable */
+  averageStars: number | null;
+  ratingsCount: number;
+  /** @nullable */
+  feeCents: number | null;
+  /** @nullable */
+  feePercent: number | null;
   status: string;
   createdAt: Date;
 }

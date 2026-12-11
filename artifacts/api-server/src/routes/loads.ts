@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, gte, lt, ne, sql } from "drizzle-orm";
-import { db, bidsTable, jobsTable, ledgerTable, loadsTable, trucksTable, usersTable } from "@workspace/db";
+import { db, bidRatesTable, bidsTable, jobsTable, ledgerTable, loadsTable, trucksTable, usersTable } from "@workspace/db";
 import {
   AcceptBidBody,
   AcceptBidParams,
@@ -23,6 +23,14 @@ import {
 import { requireRole, requireUser } from "../lib/guards";
 import { bidView, jobView, loadView, platformSettings, registeredPayloadTonnes, transfer, walletSummary } from "../lib/marketplace";
 import { calculateMinimumOffer, getRoadDistanceKm, riskMultiplier, suggestedTruckClass } from "../lib/freightMath";
+import { canSeeDuringFirstLook, currentLevel, feeRateFor, programSettings } from "../lib/program";
+
+// Sales agents only sign people up. They never see loads, bids or jobs.
+function refuseAgent(user: { role: string }, res: import("express").Response): boolean {
+  if (user.role !== "agent") return false;
+  res.status(403).json({ error: "Agent accounts cannot see loads or bids." });
+  return true;
+}
 
 const router: IRouter = Router();
 
@@ -69,7 +77,15 @@ async function onlyLoadsForRegisteredTruck(loads: Array<typeof loadsTable.$infer
   const capacities = trucks
     .map((truck) => registeredPayloadTonnes(truck, settings.truckClasses))
     .filter((capacity): capacity is number => capacity !== null);
-  return loads.filter((load) => capacities.some((capacity) => load.weightTonnes <= capacity));
+  const [program, [operator]] = await Promise.all([
+    programSettings(),
+    db.select().from(usersTable).where(eq(usersTable.id, viewer.id)).limit(1),
+  ]);
+  if (!operator) return [];
+  const level = await currentLevel(operator);
+  const fits = loads.filter((load) => capacities.some((capacity) => load.weightTonnes <= capacity));
+  const visible = await Promise.all(fits.map((load) => canSeeDuringFirstLook(operator, load, program, level)));
+  return fits.filter((_, index) => visible[index]);
 }
 
 async function registeredTruckCanCarry(userId: number, weightTonnes: number) {
@@ -97,7 +113,7 @@ async function expireLoadBids(loadId: number): Promise<void> {
 
 router.get("/dashboard", async (req, res): Promise<void> => {
   const user = await requireUser(req, res);
-  if (!user) return;
+  if (!user || refuseAgent(user, res)) return;
   const loads = user.role === "admin"
     ? await db.select().from(loadsTable)
     : user.role === "shipper"
@@ -130,7 +146,7 @@ router.get("/dashboard", async (req, res): Promise<void> => {
 
 router.get("/loads", async (req, res): Promise<void> => {
   const user = await requireUser(req, res);
-  if (!user) return;
+  if (!user || refuseAgent(user, res)) return;
   const loads = user.role === "admin"
     ? await db.select().from(loadsTable).orderBy(desc(loadsTable.createdAt))
     : user.role === "shipper"
@@ -142,7 +158,7 @@ router.get("/loads", async (req, res): Promise<void> => {
 
 router.post("/loads/quote", async (req, res): Promise<void> => {
   const user = await requireUser(req, res);
-  if (!user) return;
+  if (!user || refuseAgent(user, res)) return;
   const parsed = QuoteLoadBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -248,7 +264,7 @@ router.post("/loads", async (req, res): Promise<void> => {
 
 router.get("/loads/:id", async (req, res): Promise<void> => {
   const user = await requireUser(req, res);
-  if (!user) return;
+  if (!user || refuseAgent(user, res)) return;
   const params = GetLoadParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -263,6 +279,10 @@ router.get("/loads/:id", async (req, res): Promise<void> => {
     res.status(404).json({ error: "This load is not available for your registered truck capacity." });
     return;
   }
+  if (user.role === "operator" && load.status === "bidding" && !(await canSeeDuringFirstLook(user, load))) {
+    res.status(404).json({ error: "This load is not open to your level yet. It opens to all drivers shortly." });
+    return;
+  }
   const [view] = await loadViewsFor([load], user);
   res.json(GetLoadResponse.parse(view));
 });
@@ -274,7 +294,7 @@ router.get("/loads/:id/bids", async (req, res): Promise<void> => {
     return;
   }
   const user = await requireUser(req, res);
-  if (!user) return;
+  if (!user || refuseAgent(user, res)) return;
   const [load] = await db.select().from(loadsTable).where(eq(loadsTable.id, params.data.id)).limit(1);
   if (!load || (user.role === "shipper" && load.shipperId !== user.id)) {
     res.status(404).json({ error: "Load not found." });
@@ -292,7 +312,7 @@ router.get("/loads/:id/bids", async (req, res): Promise<void> => {
     .from(bidsTable)
     .where(and(...bidFilters))
     .orderBy(desc(sql`(SELECT reliability_score FROM freightbid_users WHERE id = ${bidsTable.operatorId})`));
-  res.json(ListLoadBidsResponse.parse(await Promise.all(bids.map((bid) => bidView(bid)))));
+  res.json(ListLoadBidsResponse.parse(await Promise.all(bids.map((bid) => bidView(bid, user)))));
 });
 
 router.post("/loads/:id/bids", async (req, res): Promise<void> => {
@@ -313,7 +333,13 @@ router.post("/loads/:id/bids", async (req, res): Promise<void> => {
     res.status(404).json({ error: "This load is no longer open for bids." });
     return;
   }
+  if (!(await canSeeDuringFirstLook(user, load))) {
+    res.status(403).json({ error: "This load is not open to your level yet. It opens to all drivers shortly." });
+    return;
+  }
   const settings = await platformSettings();
+  // The fee rate is fixed when the bid is placed, so a later level change never alters it.
+  const rate = await feeRateFor(user);
   const classes = settings.truckClasses.length ? settings.truckClasses : [];
   let reserveCents = 0;
   let bidId = 0;
@@ -347,6 +373,10 @@ router.post("/loads/:id/bids", async (req, res): Promise<void> => {
       }
       const commissionCents = Math.max(
         settings.minimumCommissionCents,
+        Math.round((parsed.data.priceCents * rate.feePercent) / 100),
+      );
+      const standardFeeCents = Math.max(
+        settings.minimumCommissionCents,
         Math.round((parsed.data.priceCents * settings.commissionPercent) / 100),
       );
       reserveCents = Math.ceil(commissionCents * riskMultiplier(user.reliabilityScore, user.completedJobs));
@@ -369,6 +399,7 @@ router.post("/loads/:id/bids", async (req, res): Promise<void> => {
       }).returning();
       if (!bid) throw new Error("Bid could not be created.");
       bidId = bid.id;
+      await tx.insert(bidRatesTable).values({ bidId: bid.id, level: rate.level, feePercent: rate.feePercent, standardFeeCents });
       await transfer(tx, user.id, "wallet", user.id, "bid_reserved", reserveCents, "Bid reserve", "bid", bid.id);
     });
   } catch (error) {
@@ -380,7 +411,7 @@ router.post("/loads/:id/bids", async (req, res): Promise<void> => {
     res.status(500).json({ error: "Bid was placed but could not be loaded." });
     return;
   }
-  res.status(201).json(CreateBidResponse.parse(await bidView(bid)));
+  res.status(201).json(CreateBidResponse.parse(await bidView(bid, user)));
 });
 
 router.post("/loads/:id/accept", async (req, res): Promise<void> => {
@@ -459,7 +490,7 @@ router.post("/loads/:id/accept", async (req, res): Promise<void> => {
     res.status(500).json({ error: "Job was booked but could not be loaded." });
     return;
   }
-  res.json(AcceptBidResponse.parse(await jobView(job, user.id)));
+  res.json(AcceptBidResponse.parse(await jobView(job, user.id, user)));
 });
 
 export default router;

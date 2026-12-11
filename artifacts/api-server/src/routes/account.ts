@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
-import { db, jobsTable, ledgerTable, loadsTable, settingsTable, trucksTable, usersTable } from "@workspace/db";
+import { bidRatesTable, bidsTable, db, jobsTable, ledgerTable, loadsTable, settingsTable, trucksTable, usersTable } from "@workspace/db";
 import {
   CreateTopUpBody,
   CreateTopUpResponse,
@@ -24,6 +24,7 @@ import {
 import { requireRole, requireUser } from "../lib/guards";
 import { isDemoMode } from "../lib/demo";
 import { jobView, platformSettings, publicSettings, registeredPayloadTonnes, transfer, walletSummary } from "../lib/marketplace";
+import { cancelEarningsForJob, chargeCompletedJobFee, harareMonth, monthStart, recordAgentEarnings } from "../lib/program";
 
 const router: IRouter = Router();
 
@@ -179,12 +180,28 @@ router.get("/admin/summary", async (req, res): Promise<void> => {
     recentMap.set(date, (recentMap.get(date) ?? 0) + entry.amountCents);
   }
   const totalRevenue = platformRevenue.reduce((sum, entry) => sum + entry.amountCents, 0);
+  // Agent earnings are paid out of FreightBid's fees, so revenue is shown after them.
+  const [[agentEntries], [givenUp]] = await Promise.all([
+    db.select({ total: sql<number>`coalesce(sum(${ledgerTable.amountCents}), 0)` }).from(ledgerTable).where(and(
+      eq(ledgerTable.account, "platform"),
+      inArray(ledgerTable.referenceType, ["agent_earning", "agent_earning_reversal"]),
+    )),
+    db.select({ total: sql<number>`coalesce(sum(${bidRatesTable.standardFeeCents} - ${bidsTable.commissionCents}), 0)` })
+      .from(bidRatesTable)
+      .innerJoin(bidsTable, eq(bidsTable.id, bidRatesTable.bidId))
+      .innerJoin(jobsTable, eq(jobsTable.bidId, bidsTable.id))
+      .where(and(eq(jobsTable.status, "delivered"), gte(jobsTable.updatedAt, monthStart(harareMonth())))),
+  ]);
+  const agentEarningsCents = -Number(agentEntries?.total ?? 0);
   res.json(GetAdminSummaryResponse.parse({
     users: Number(users?.count ?? 0),
     activeLoads: Number(loads?.count ?? 0),
     pendingOperators: Number(pending?.count ?? 0),
     openDisputes: Number(disputes?.count ?? 0),
-    revenueCents: totalRevenue,
+    revenueCents: totalRevenue - agentEarningsCents,
+    grossRevenueCents: totalRevenue,
+    agentEarningsCents,
+    feesGivenUpThisMonthCents: Math.max(0, Number(givenUp?.total ?? 0)),
     recentRevenue: [...recentMap].sort(([a], [b]) => a.localeCompare(b)).slice(-7).map(([day, amountCents]) => ({ day, amountCents })),
   }));
 });
@@ -315,7 +332,7 @@ router.post("/admin/disputes/:id/resolution", async (req, res): Promise<void> =>
   await db.transaction(async (tx) => {
     if (decision === "complete_job") {
       status = "delivered";
-      await transfer(tx, job.operatorId, "commission_hold", null, "platform", job.holdCents, "Resolved dispute platform fee", "commission", job.id);
+      await chargeCompletedJobFee(tx, job);
       await transfer(tx, job.shipperId, "deposit_hold", job.shipperId, "wallet", job.depositCents, "Deposit returned after dispute resolution", "deposit_return", job.id);
       const [operator] = await tx.select().from(usersTable).where(eq(usersTable.id, job.operatorId)).limit(1);
       await tx.update(usersTable).set({
@@ -335,13 +352,15 @@ router.post("/admin/disputes/:id/resolution", async (req, res): Promise<void> =>
       await tx.update(usersTable).set({ reliabilityScore: Math.max(0, (operator?.reliabilityScore ?? 80) - 10) }).where(eq(usersTable.id, job.operatorId));
     }
     await tx.update(jobsTable).set({ status, disputeResolution: decision, updatedAt: new Date() }).where(eq(jobsTable.id, job.id));
+    if (status === "delivered") await recordAgentEarnings(tx, job.id);
+    else await cancelEarningsForJob(tx, job.id, "The job was lost in a dispute.", admin.id);
   });
   const [updated] = await db.select().from(jobsTable).where(eq(jobsTable.id, job.id)).limit(1);
   if (!updated) {
     res.status(500).json({ error: "Resolved job could not be loaded." });
     return;
   }
-  res.json(ResolveDisputeResponse.parse(await jobView(updated, admin.id)));
+  res.json(ResolveDisputeResponse.parse(await jobView(updated, admin.id, { id: admin.id, role: "admin" })));
 });
 
 export default router;

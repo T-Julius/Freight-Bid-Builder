@@ -32,5 +32,7 @@ export interface Load {
   operatorTruckQuotes?: LoadOperatorTruckQuotesItem[];
   status: string;
   bidCount: number;
+  /** @nullable */
+  firstLookUntil?: string | null;
   createdAt: Date;
 }

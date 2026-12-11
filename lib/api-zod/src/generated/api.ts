@@ -24,7 +24,7 @@ export const GetCurrentUserResponse = zod.object({
   "id": zod.number().int(),
   "name": zod.string(),
   "email": zod.string(),
-  "role": zod.enum(['shipper', 'operator', 'admin']),
+  "role": zod.enum(['shipper', 'operator', 'admin', 'agent']),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
   "operatorApproved": zod.boolean()
@@ -46,7 +46,9 @@ export const RegisterAccountBody = zod.object({
   "email": zod.string().email(),
   "password": zod.string().min(registerAccountBodyPasswordMin),
   "role": zod.enum(['shipper', 'operator']),
-  "phone": zod.string().optional()
+  "phone": zod.string().optional(),
+  "agentCode": zod.string().optional(),
+  "area": zod.string().optional()
 })
 
 export const RegisterAccountResponse = zod.object({
@@ -54,7 +56,7 @@ export const RegisterAccountResponse = zod.object({
   "id": zod.number().int(),
   "name": zod.string(),
   "email": zod.string(),
-  "role": zod.enum(['shipper', 'operator', 'admin']),
+  "role": zod.enum(['shipper', 'operator', 'admin', 'agent']),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
   "operatorApproved": zod.boolean()
@@ -78,7 +80,7 @@ export const LoginAccountResponse = zod.object({
   "id": zod.number().int(),
   "name": zod.string(),
   "email": zod.string(),
-  "role": zod.enum(['shipper', 'operator', 'admin']),
+  "role": zod.enum(['shipper', 'operator', 'admin', 'agent']),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
   "operatorApproved": zod.boolean()
@@ -132,6 +134,7 @@ export const GetDashboardResponse = zod.object({
 })).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
+  "firstLookUntil": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }))
 })
@@ -168,6 +171,7 @@ export const ListLoadsResponseItem = zod.object({
 })).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
+  "firstLookUntil": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 export const ListLoadsResponse = zod.array(ListLoadsResponseItem)
@@ -227,6 +231,7 @@ export const CreateLoadResponse = zod.object({
 })).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
+  "firstLookUntil": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -302,6 +307,7 @@ export const GetLoadResponse = zod.object({
 })).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
+  "firstLookUntil": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -327,6 +333,11 @@ export const ListLoadBidsResponseItem = zod.object({
   "etaHours": zod.number().int(),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
+  "levelName": zod.string().nullable(),
+  "averageStars": zod.number().nullable(),
+  "ratingsCount": zod.number().int(),
+  "feeCents": zod.number().int().nullable(),
+  "feePercent": zod.number().nullable(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
 })
@@ -366,6 +377,11 @@ export const CreateBidResponse = zod.object({
   "etaHours": zod.number().int(),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
+  "levelName": zod.string().nullable(),
+  "averageStars": zod.number().nullable(),
+  "ratingsCount": zod.number().int(),
+  "feeCents": zod.number().int().nullable(),
+  "feePercent": zod.number().nullable(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
 })
@@ -412,6 +428,7 @@ export const AcceptBidResponse = zod.object({
 })).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
+  "firstLookUntil": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }),
   "bid": zod.object({
@@ -428,6 +445,11 @@ export const AcceptBidResponse = zod.object({
   "etaHours": zod.number().int(),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
+  "levelName": zod.string().nullable(),
+  "averageStars": zod.number().nullable(),
+  "ratingsCount": zod.number().int(),
+  "feeCents": zod.number().int().nullable(),
+  "feePercent": zod.number().nullable(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
 }),
@@ -475,6 +497,7 @@ export const ListJobsResponseItem = zod.object({
 })).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
+  "firstLookUntil": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }),
   "bid": zod.object({
@@ -491,6 +514,11 @@ export const ListJobsResponseItem = zod.object({
   "etaHours": zod.number().int(),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
+  "levelName": zod.string().nullable(),
+  "averageStars": zod.number().nullable(),
+  "ratingsCount": zod.number().int(),
+  "feeCents": zod.number().int().nullable(),
+  "feePercent": zod.number().nullable(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
 }),
@@ -557,6 +585,7 @@ export const ActOnJobResponse = zod.object({
 })).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
+  "firstLookUntil": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }),
   "bid": zod.object({
@@ -573,6 +602,11 @@ export const ActOnJobResponse = zod.object({
   "etaHours": zod.number().int(),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
+  "levelName": zod.string().nullable(),
+  "averageStars": zod.number().nullable(),
+  "ratingsCount": zod.number().int(),
+  "feeCents": zod.number().int().nullable(),
+  "feePercent": zod.number().nullable(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
 }),
@@ -772,6 +806,7 @@ export const ResolveDisputeResponse = zod.object({
 })).optional(),
   "status": zod.string(),
   "bidCount": zod.number().int(),
+  "firstLookUntil": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }),
   "bid": zod.object({
@@ -788,6 +823,11 @@ export const ResolveDisputeResponse = zod.object({
   "etaHours": zod.number().int(),
   "reliabilityScore": zod.number().int(),
   "completedJobs": zod.number().int(),
+  "levelName": zod.string().nullable(),
+  "averageStars": zod.number().nullable(),
+  "ratingsCount": zod.number().int(),
+  "feeCents": zod.number().int().nullable(),
+  "feePercent": zod.number().nullable(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
 }),
@@ -811,6 +851,9 @@ export const GetAdminSummaryResponse = zod.object({
   "pendingOperators": zod.number().int(),
   "openDisputes": zod.number().int(),
   "revenueCents": zod.number().int(),
+  "grossRevenueCents": zod.number().int(),
+  "agentEarningsCents": zod.number().int(),
+  "feesGivenUpThisMonthCents": zod.number().int(),
   "recentRevenue": zod.array(zod.object({
   "day": zod.coerce.date(),
   "amountCents": zod.number().int()
@@ -938,6 +981,1193 @@ export const UpdatePlatformSettingsResponse = zod.object({
   "fullLitresPer100km": zod.number(),
   "minimumFareCents": zod.number().int()
 }))
+})
+
+
+/**
+ * @summary Check whether an agent code is active
+ */
+export const CheckAgentCodeParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const CheckAgentCodeResponse = zod.object({
+  "active": zod.boolean(),
+  "agentName": zod.string().nullable()
+})
+
+
+/**
+ * @summary Get the agent who signed up this account
+ */
+export const GetMyAgentResponse = zod.object({
+  "agent": zod.object({
+  "name": zod.string(),
+  "area": zod.string()
+}).nullable()
+})
+
+
+/**
+ * @summary Report a problem with the agent who signed up this account
+ */
+export const reportMyAgentBodyTextMin = 5;
+export const reportMyAgentBodyTextMax = 2000;
+
+
+
+export const ReportMyAgentBody = zod.object({
+  "text": zod.string().min(reportMyAgentBodyTextMin).max(reportMyAgentBodyTextMax)
+})
+
+export const ReportMyAgentResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary List in-app notices
+ */
+export const ListNoticesResponseItem = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "read": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+export const ListNoticesResponse = zod.array(ListNoticesResponseItem)
+
+
+/**
+ * @summary Mark a notice as read
+ */
+export const MarkNoticeReadParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const MarkNoticeReadResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Get the driver level, rate table and own numbers
+ */
+export const GetMyLevelResponse = zod.object({
+  "windowDays": zod.number().int(),
+  "levels": zod.array(zod.object({
+  "level": zod.number().int(),
+  "name": zod.string(),
+  "minStars": zod.number().nullable(),
+  "minRatings": zod.number().int().nullable(),
+  "minJobs": zod.number().int().nullable(),
+  "minJobValueCents": zod.number().int().nullable(),
+  "minReliability": zod.number().int().nullable(),
+  "feePercent": zod.number(),
+  "open": zod.boolean()
+})),
+  "currentLevel": zod.number().int(),
+  "currentLevelName": zod.string(),
+  "feePercent": zod.number(),
+  "minimumFeeCents": zod.number().int(),
+  "stats": zod.object({
+  "averageStars": zod.number().nullable(),
+  "ratings": zod.number().int(),
+  "jobs": zod.number().int(),
+  "jobValueCents": zod.number().int(),
+  "reliability": zod.number().int()
+}),
+  "nextLevelName": zod.string().nullable(),
+  "nextLevelGaps": zod.array(zod.string()),
+  "nextReviewOn": zod.coerce.date(),
+  "suspended": zod.boolean()
+})
+
+
+/**
+ * @summary List partner perks for drivers
+ */
+export const ListPerksResponseItem = zod.object({
+  "id": zod.number().int(),
+  "partner": zod.string(),
+  "offer": zod.string(),
+  "levelNames": zod.array(zod.string()),
+  "howToClaim": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "canUse": zod.boolean()
+})
+export const ListPerksResponse = zod.array(ListPerksResponseItem)
+
+
+/**
+ * @summary Claim a partner perk
+ */
+export const ClaimPerkParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ClaimPerkResponse = zod.object({
+  "code": zod.string(),
+  "partner": zod.string(),
+  "offer": zod.string(),
+  "driverName": zod.string(),
+  "plate": zod.string(),
+  "levelName": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Agent home figures
+ */
+export const GetAgentHomeResponse = zod.object({
+  "name": zod.string(),
+  "code": zod.string(),
+  "joinPath": zod.string(),
+  "area": zod.string(),
+  "status": zod.string(),
+  "earnedThisMonthCents": zod.number().int(),
+  "pendingCents": zod.number().int(),
+  "payableCents": zod.number().int(),
+  "paidToDateCents": zod.number().int(),
+  "signUps": zod.number().int()
+})
+
+
+/**
+ * @summary Drivers and customers this agent signed up
+ */
+export const ListAgentSignupsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "area": zod.string().nullable(),
+  "kind": zod.enum(['driver', 'customer']),
+  "signedUpAt": zod.coerce.date(),
+  "stage": zod.string(),
+  "documentsIn": zod.boolean(),
+  "approved": zod.boolean(),
+  "jobsDone": zod.number().int(),
+  "jobsNeeded": zod.number().int(),
+  "rewardStatus": zod.string().nullable(),
+  "firstJobDone": zod.boolean(),
+  "shareEndsOn": zod.coerce.date().nullable(),
+  "shareEarnedCents": zod.number().int()
+})
+export const ListAgentSignupsResponse = zod.array(ListAgentSignupsResponseItem)
+
+
+/**
+ * @summary This agent's earnings
+ */
+export const ListAgentEarningsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "personName": zod.string(),
+  "reason": zod.string(),
+  "amountCents": zod.number().int(),
+  "status": zod.string(),
+  "flagReason": zod.string().nullable(),
+  "cancelReason": zod.string().nullable(),
+  "payableOn": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListAgentEarningsResponse = zod.array(ListAgentEarningsResponseItem)
+
+
+/**
+ * @summary Conduct rules and agreement date
+ */
+export const GetAgentRulesResponse = zod.object({
+  "agreementAcceptedOn": zod.string(),
+  "rules": zod.array(zod.string())
+})
+
+
+/**
+ * @summary List agents with figures
+ */
+export const ListAgentsResponse = zod.object({
+  "activeAgents": zod.number().int(),
+  "activeAgentsEarningThisMonth": zod.number().int(),
+  "complaintsPer20SignUps": zod.number(),
+  "flaggedEarnings": zod.number().int(),
+  "agents": zod.array(zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "area": zod.string(),
+  "code": zod.string(),
+  "status": zod.string(),
+  "signUps": zod.number().int(),
+  "driversAtTarget": zod.number().int(),
+  "customersInShare": zod.number().int(),
+  "payableCents": zod.number().int(),
+  "pendingCents": zod.number().int(),
+  "complaints": zod.number().int(),
+  "warnings": zod.array(zod.string())
+}))
+})
+
+
+/**
+ * @summary Create an agent account
+ */
+export const createAgentBodyNameMin = 2;
+
+export const createAgentBodyPasswordMin = 8;
+
+export const createAgentBodyPhoneMin = 6;
+
+export const createAgentBodyAreaMin = 2;
+
+export const createAgentBodyPayoutNumberMin = 6;
+
+
+
+export const CreateAgentBody = zod.object({
+  "name": zod.string().min(createAgentBodyNameMin),
+  "email": zod.string().email(),
+  "password": zod.string().min(createAgentBodyPasswordMin),
+  "phone": zod.string().min(createAgentBodyPhoneMin),
+  "area": zod.string().min(createAgentBodyAreaMin),
+  "payoutNumber": zod.string().min(createAgentBodyPayoutNumberMin),
+  "agreementAcceptedOn": zod.coerce.date(),
+  "idDocumentSeen": zod.boolean()
+})
+
+export const CreateAgentResponse = zod.object({
+  "id": zod.number().int(),
+  "userId": zod.number().int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullable(),
+  "area": zod.string(),
+  "code": zod.string(),
+  "joinPath": zod.string(),
+  "payoutNumber": zod.string(),
+  "agreementAcceptedOn": zod.string(),
+  "idDocumentSeen": zod.boolean(),
+  "status": zod.string(),
+  "holdPayable": zod.boolean(),
+  "suspendedAt": zod.coerce.date().nullable(),
+  "endedAt": zod.coerce.date().nullable(),
+  "signups": zod.array(zod.object({
+  "userId": zod.number().int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "kind": zod.string(),
+  "stage": zod.string(),
+  "source": zod.string(),
+  "signedUpAt": zod.coerce.date()
+})),
+  "earnings": zod.array(zod.object({
+  "id": zod.number().int(),
+  "personName": zod.string(),
+  "reason": zod.string(),
+  "amountCents": zod.number().int(),
+  "status": zod.string(),
+  "flagReason": zod.string().nullable(),
+  "cancelReason": zod.string().nullable(),
+  "payableOn": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "complaints": zod.array(zod.object({
+  "id": zod.number().int(),
+  "reportedBy": zod.string(),
+  "text": zod.string(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "flags": zod.array(zod.object({
+  "id": zod.number().int(),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "history": zod.array(zod.object({
+  "id": zod.number().int(),
+  "actorName": zod.string(),
+  "action": zod.string(),
+  "reason": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Get one agent
+ */
+export const GetAgentParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetAgentResponse = zod.object({
+  "id": zod.number().int(),
+  "userId": zod.number().int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullable(),
+  "area": zod.string(),
+  "code": zod.string(),
+  "joinPath": zod.string(),
+  "payoutNumber": zod.string(),
+  "agreementAcceptedOn": zod.string(),
+  "idDocumentSeen": zod.boolean(),
+  "status": zod.string(),
+  "holdPayable": zod.boolean(),
+  "suspendedAt": zod.coerce.date().nullable(),
+  "endedAt": zod.coerce.date().nullable(),
+  "signups": zod.array(zod.object({
+  "userId": zod.number().int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "kind": zod.string(),
+  "stage": zod.string(),
+  "source": zod.string(),
+  "signedUpAt": zod.coerce.date()
+})),
+  "earnings": zod.array(zod.object({
+  "id": zod.number().int(),
+  "personName": zod.string(),
+  "reason": zod.string(),
+  "amountCents": zod.number().int(),
+  "status": zod.string(),
+  "flagReason": zod.string().nullable(),
+  "cancelReason": zod.string().nullable(),
+  "payableOn": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "complaints": zod.array(zod.object({
+  "id": zod.number().int(),
+  "reportedBy": zod.string(),
+  "text": zod.string(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "flags": zod.array(zod.object({
+  "id": zod.number().int(),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "history": zod.array(zod.object({
+  "id": zod.number().int(),
+  "actorName": zod.string(),
+  "action": zod.string(),
+  "reason": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Edit agent details
+ */
+export const UpdateAgentParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateAgentBodyNameMin = 2;
+
+export const updateAgentBodyPhoneMin = 6;
+
+export const updateAgentBodyAreaMin = 2;
+
+export const updateAgentBodyPayoutNumberMin = 6;
+
+
+
+export const UpdateAgentBody = zod.object({
+  "name": zod.string().min(updateAgentBodyNameMin),
+  "phone": zod.string().min(updateAgentBodyPhoneMin),
+  "area": zod.string().min(updateAgentBodyAreaMin),
+  "payoutNumber": zod.string().min(updateAgentBodyPayoutNumberMin),
+  "agreementAcceptedOn": zod.coerce.date(),
+  "idDocumentSeen": zod.boolean(),
+  "reason": zod.string().optional()
+})
+
+export const UpdateAgentResponse = zod.object({
+  "id": zod.number().int(),
+  "userId": zod.number().int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullable(),
+  "area": zod.string(),
+  "code": zod.string(),
+  "joinPath": zod.string(),
+  "payoutNumber": zod.string(),
+  "agreementAcceptedOn": zod.string(),
+  "idDocumentSeen": zod.boolean(),
+  "status": zod.string(),
+  "holdPayable": zod.boolean(),
+  "suspendedAt": zod.coerce.date().nullable(),
+  "endedAt": zod.coerce.date().nullable(),
+  "signups": zod.array(zod.object({
+  "userId": zod.number().int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "kind": zod.string(),
+  "stage": zod.string(),
+  "source": zod.string(),
+  "signedUpAt": zod.coerce.date()
+})),
+  "earnings": zod.array(zod.object({
+  "id": zod.number().int(),
+  "personName": zod.string(),
+  "reason": zod.string(),
+  "amountCents": zod.number().int(),
+  "status": zod.string(),
+  "flagReason": zod.string().nullable(),
+  "cancelReason": zod.string().nullable(),
+  "payableOn": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "complaints": zod.array(zod.object({
+  "id": zod.number().int(),
+  "reportedBy": zod.string(),
+  "text": zod.string(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "flags": zod.array(zod.object({
+  "id": zod.number().int(),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "history": zod.array(zod.object({
+  "id": zod.number().int(),
+  "actorName": zod.string(),
+  "action": zod.string(),
+  "reason": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Suspend, reactivate or end an agent
+ */
+export const ChangeAgentStatusParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const changeAgentStatusBodyReasonMin = 3;
+
+
+
+export const ChangeAgentStatusBody = zod.object({
+  "action": zod.enum(['suspend', 'reactivate', 'end', 'hold_payable', 'release_payable']),
+  "reason": zod.string().min(changeAgentStatusBodyReasonMin)
+})
+
+export const ChangeAgentStatusResponse = zod.object({
+  "id": zod.number().int(),
+  "userId": zod.number().int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullable(),
+  "area": zod.string(),
+  "code": zod.string(),
+  "joinPath": zod.string(),
+  "payoutNumber": zod.string(),
+  "agreementAcceptedOn": zod.string(),
+  "idDocumentSeen": zod.boolean(),
+  "status": zod.string(),
+  "holdPayable": zod.boolean(),
+  "suspendedAt": zod.coerce.date().nullable(),
+  "endedAt": zod.coerce.date().nullable(),
+  "signups": zod.array(zod.object({
+  "userId": zod.number().int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "kind": zod.string(),
+  "stage": zod.string(),
+  "source": zod.string(),
+  "signedUpAt": zod.coerce.date()
+})),
+  "earnings": zod.array(zod.object({
+  "id": zod.number().int(),
+  "personName": zod.string(),
+  "reason": zod.string(),
+  "amountCents": zod.number().int(),
+  "status": zod.string(),
+  "flagReason": zod.string().nullable(),
+  "cancelReason": zod.string().nullable(),
+  "payableOn": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "complaints": zod.array(zod.object({
+  "id": zod.number().int(),
+  "reportedBy": zod.string(),
+  "text": zod.string(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "flags": zod.array(zod.object({
+  "id": zod.number().int(),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "history": zod.array(zod.object({
+  "id": zod.number().int(),
+  "actorName": zod.string(),
+  "action": zod.string(),
+  "reason": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Link, move or unlink an account and agent
+ */
+export const moveAgentLinkBodyReasonMin = 3;
+
+
+
+export const MoveAgentLinkBody = zod.object({
+  "email": zod.string().email(),
+  "agentId": zod.number().int().nullable(),
+  "reason": zod.string().min(moveAgentLinkBodyReasonMin)
+})
+
+export const MoveAgentLinkResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Add a note to a complaint
+ */
+export const NoteAgentComplaintParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const noteAgentComplaintBodyNoteMin = 2;
+
+
+
+export const NoteAgentComplaintBody = zod.object({
+  "note": zod.string().min(noteAgentComplaintBodyNoteMin)
+})
+
+export const NoteAgentComplaintResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Approve or cancel an agent earning
+ */
+export const DecideAgentEarningParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const decideAgentEarningBodyReasonMin = 3;
+
+
+
+export const DecideAgentEarningBody = zod.object({
+  "decision": zod.enum(['approve', 'cancel']),
+  "reason": zod.string().min(decideAgentEarningBodyReasonMin)
+})
+
+export const DecideAgentEarningResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Monthly agent payouts
+ */
+export const GetPayoutsResponse = zod.object({
+  "month": zod.string(),
+  "totalPayableCents": zod.number().int(),
+  "ledgerOwedCents": zod.number().int(),
+  "ledgerPaidOutCents": zod.number().int(),
+  "lines": zod.array(zod.object({
+  "agentId": zod.number().int(),
+  "agentName": zod.string(),
+  "payoutNumber": zod.string(),
+  "payableCents": zod.number().int(),
+  "earnings": zod.number().int(),
+  "held": zod.boolean()
+})),
+  "history": zod.array(zod.object({
+  "id": zod.number().int(),
+  "agentName": zod.string(),
+  "amountCents": zod.number().int(),
+  "payoutNumber": zod.string(),
+  "reference": zod.string(),
+  "paidAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Mark an agent payout as paid
+ */
+export const markPayoutPaidBodyReferenceMin = 3;
+
+
+
+export const MarkPayoutPaidBody = zod.object({
+  "agentId": zod.number().int(),
+  "reference": zod.string().min(markPayoutPaidBodyReferenceMin)
+})
+
+export const MarkPayoutPaidResponse = zod.object({
+  "month": zod.string(),
+  "totalPayableCents": zod.number().int(),
+  "ledgerOwedCents": zod.number().int(),
+  "ledgerPaidOutCents": zod.number().int(),
+  "lines": zod.array(zod.object({
+  "agentId": zod.number().int(),
+  "agentName": zod.string(),
+  "payoutNumber": zod.string(),
+  "payableCents": zod.number().int(),
+  "earnings": zod.number().int(),
+  "held": zod.boolean()
+})),
+  "history": zod.array(zod.object({
+  "id": zod.number().int(),
+  "agentName": zod.string(),
+  "amountCents": zod.number().int(),
+  "payoutNumber": zod.string(),
+  "reference": zod.string(),
+  "paidAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Agent, level and reward settings
+ */
+export const getProgramSettingsResponseLevelConfigLowestFeePercentMin = 0;
+export const getProgramSettingsResponseLevelConfigLowestFeePercentMax = 100;
+
+export const getProgramSettingsResponseLevelConfigLevelsItemNameMax = 30;
+
+export const getProgramSettingsResponseLevelConfigLevelsItemMinStarsMin = 0;
+export const getProgramSettingsResponseLevelConfigLevelsItemMinStarsMax = 5;
+
+export const getProgramSettingsResponseLevelConfigLevelsItemMinRatingsMin = 0;
+
+export const getProgramSettingsResponseLevelConfigLevelsItemMinJobsMin = 0;
+
+export const getProgramSettingsResponseLevelConfigLevelsItemMinJobValueCentsMin = 0;
+
+export const getProgramSettingsResponseLevelConfigLevelsItemMinReliabilityMin = 0;
+export const getProgramSettingsResponseLevelConfigLevelsItemMinReliabilityMax = 100;
+
+export const getProgramSettingsResponseLevelConfigLevelsItemFeePercentMin = 0;
+export const getProgramSettingsResponseLevelConfigLevelsItemFeePercentMax = 100;
+
+export const getProgramSettingsResponseLevelConfigLevelsMin = 4;
+export const getProgramSettingsResponseLevelConfigLevelsMax = 4;
+
+export const getProgramSettingsResponseNextLevelConfigOneLowestFeePercentMin = 0;
+export const getProgramSettingsResponseNextLevelConfigOneLowestFeePercentMax = 100;
+
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemNameMax = 30;
+
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemMinStarsMin = 0;
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemMinStarsMax = 5;
+
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemMinRatingsMin = 0;
+
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemMinJobsMin = 0;
+
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemMinJobValueCentsMin = 0;
+
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemMinReliabilityMin = 0;
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemMinReliabilityMax = 100;
+
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemFeePercentMin = 0;
+export const getProgramSettingsResponseNextLevelConfigOneLevelsItemFeePercentMax = 100;
+
+export const getProgramSettingsResponseNextLevelConfigOneLevelsMin = 4;
+export const getProgramSettingsResponseNextLevelConfigOneLevelsMax = 4;
+
+
+
+export const GetProgramSettingsResponse = zod.object({
+  "driverRewardCents": zod.number().int().nullable(),
+  "driverRewardJobs": zod.number().int(),
+  "holdingDays": zod.number().int().nullable(),
+  "customerSharePercent": zod.number().nullable(),
+  "customerShareMonths": zod.number().int(),
+  "firstLookLevels": zod.array(zod.number().int()),
+  "firstLookMinutes": zod.number().int().nullable(),
+  "urgentPickupHours": zod.number().int().nullable(),
+  "standardFeePercent": zod.number(),
+  "levelConfig": zod.object({
+  "windowDays": zod.union([zod.literal(30),zod.literal(90)]),
+  "lowestFeePercent": zod.number().min(getProgramSettingsResponseLevelConfigLowestFeePercentMin).max(getProgramSettingsResponseLevelConfigLowestFeePercentMax).nullable(),
+  "levels": zod.array(zod.object({
+  "name": zod.string().min(1).max(getProgramSettingsResponseLevelConfigLevelsItemNameMax),
+  "minStars": zod.number().min(getProgramSettingsResponseLevelConfigLevelsItemMinStarsMin).max(getProgramSettingsResponseLevelConfigLevelsItemMinStarsMax).nullable(),
+  "minRatings": zod.number().int().min(getProgramSettingsResponseLevelConfigLevelsItemMinRatingsMin).nullable(),
+  "minJobs": zod.number().int().min(getProgramSettingsResponseLevelConfigLevelsItemMinJobsMin).nullable(),
+  "minJobValueCents": zod.number().int().min(getProgramSettingsResponseLevelConfigLevelsItemMinJobValueCentsMin).nullable(),
+  "minReliability": zod.number().int().min(getProgramSettingsResponseLevelConfigLevelsItemMinReliabilityMin).max(getProgramSettingsResponseLevelConfigLevelsItemMinReliabilityMax).nullable(),
+  "feePercent": zod.number().min(getProgramSettingsResponseLevelConfigLevelsItemFeePercentMin).max(getProgramSettingsResponseLevelConfigLevelsItemFeePercentMax).nullable()
+})).min(getProgramSettingsResponseLevelConfigLevelsMin).max(getProgramSettingsResponseLevelConfigLevelsMax)
+}),
+  "nextLevelConfig": zod.union([zod.object({
+  "windowDays": zod.union([zod.literal(30),zod.literal(90)]),
+  "lowestFeePercent": zod.number().min(getProgramSettingsResponseNextLevelConfigOneLowestFeePercentMin).max(getProgramSettingsResponseNextLevelConfigOneLowestFeePercentMax).nullable(),
+  "levels": zod.array(zod.object({
+  "name": zod.string().min(1).max(getProgramSettingsResponseNextLevelConfigOneLevelsItemNameMax),
+  "minStars": zod.number().min(getProgramSettingsResponseNextLevelConfigOneLevelsItemMinStarsMin).max(getProgramSettingsResponseNextLevelConfigOneLevelsItemMinStarsMax).nullable(),
+  "minRatings": zod.number().int().min(getProgramSettingsResponseNextLevelConfigOneLevelsItemMinRatingsMin).nullable(),
+  "minJobs": zod.number().int().min(getProgramSettingsResponseNextLevelConfigOneLevelsItemMinJobsMin).nullable(),
+  "minJobValueCents": zod.number().int().min(getProgramSettingsResponseNextLevelConfigOneLevelsItemMinJobValueCentsMin).nullable(),
+  "minReliability": zod.number().int().min(getProgramSettingsResponseNextLevelConfigOneLevelsItemMinReliabilityMin).max(getProgramSettingsResponseNextLevelConfigOneLevelsItemMinReliabilityMax).nullable(),
+  "feePercent": zod.number().min(getProgramSettingsResponseNextLevelConfigOneLevelsItemFeePercentMin).max(getProgramSettingsResponseNextLevelConfigOneLevelsItemFeePercentMax).nullable()
+})).min(getProgramSettingsResponseNextLevelConfigOneLevelsMin).max(getProgramSettingsResponseNextLevelConfigOneLevelsMax)
+}),zod.null()]),
+  "nextReviewOn": zod.coerce.date(),
+  "testMode": zod.boolean()
+})
+
+
+/**
+ * @summary Update agent and reward settings
+ */
+export const updateProgramSettingsBodyDriverRewardCentsMin = 0;
+
+export const updateProgramSettingsBodyDriverRewardJobsMax = 50;
+
+export const updateProgramSettingsBodyHoldingDaysMin = 0;
+export const updateProgramSettingsBodyHoldingDaysMax = 365;
+
+export const updateProgramSettingsBodyCustomerSharePercentMin = 0;
+export const updateProgramSettingsBodyCustomerSharePercentMax = 100;
+
+export const updateProgramSettingsBodyCustomerShareMonthsMin = 3;
+export const updateProgramSettingsBodyCustomerShareMonthsMax = 6;
+
+export const updateProgramSettingsBodyFirstLookLevelsItemMax = 3;
+
+export const updateProgramSettingsBodyFirstLookMinutesMin = 0;
+export const updateProgramSettingsBodyFirstLookMinutesMax = 1440;
+
+export const updateProgramSettingsBodyUrgentPickupHoursMin = 0;
+export const updateProgramSettingsBodyUrgentPickupHoursMax = 720;
+
+
+
+export const UpdateProgramSettingsBody = zod.object({
+  "driverRewardCents": zod.number().int().min(updateProgramSettingsBodyDriverRewardCentsMin).nullable(),
+  "driverRewardJobs": zod.number().int().min(1).max(updateProgramSettingsBodyDriverRewardJobsMax),
+  "holdingDays": zod.number().int().min(updateProgramSettingsBodyHoldingDaysMin).max(updateProgramSettingsBodyHoldingDaysMax).nullable(),
+  "customerSharePercent": zod.number().min(updateProgramSettingsBodyCustomerSharePercentMin).max(updateProgramSettingsBodyCustomerSharePercentMax).nullable(),
+  "customerShareMonths": zod.number().int().min(updateProgramSettingsBodyCustomerShareMonthsMin).max(updateProgramSettingsBodyCustomerShareMonthsMax),
+  "firstLookLevels": zod.array(zod.number().int().min(1).max(updateProgramSettingsBodyFirstLookLevelsItemMax)),
+  "firstLookMinutes": zod.number().int().min(updateProgramSettingsBodyFirstLookMinutesMin).max(updateProgramSettingsBodyFirstLookMinutesMax).nullable(),
+  "urgentPickupHours": zod.number().int().min(updateProgramSettingsBodyUrgentPickupHoursMin).max(updateProgramSettingsBodyUrgentPickupHoursMax).nullable()
+})
+
+export const updateProgramSettingsResponseLevelConfigLowestFeePercentMin = 0;
+export const updateProgramSettingsResponseLevelConfigLowestFeePercentMax = 100;
+
+export const updateProgramSettingsResponseLevelConfigLevelsItemNameMax = 30;
+
+export const updateProgramSettingsResponseLevelConfigLevelsItemMinStarsMin = 0;
+export const updateProgramSettingsResponseLevelConfigLevelsItemMinStarsMax = 5;
+
+export const updateProgramSettingsResponseLevelConfigLevelsItemMinRatingsMin = 0;
+
+export const updateProgramSettingsResponseLevelConfigLevelsItemMinJobsMin = 0;
+
+export const updateProgramSettingsResponseLevelConfigLevelsItemMinJobValueCentsMin = 0;
+
+export const updateProgramSettingsResponseLevelConfigLevelsItemMinReliabilityMin = 0;
+export const updateProgramSettingsResponseLevelConfigLevelsItemMinReliabilityMax = 100;
+
+export const updateProgramSettingsResponseLevelConfigLevelsItemFeePercentMin = 0;
+export const updateProgramSettingsResponseLevelConfigLevelsItemFeePercentMax = 100;
+
+export const updateProgramSettingsResponseLevelConfigLevelsMin = 4;
+export const updateProgramSettingsResponseLevelConfigLevelsMax = 4;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLowestFeePercentMin = 0;
+export const updateProgramSettingsResponseNextLevelConfigOneLowestFeePercentMax = 100;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemNameMax = 30;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinStarsMin = 0;
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinStarsMax = 5;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinRatingsMin = 0;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinJobsMin = 0;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinJobValueCentsMin = 0;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinReliabilityMin = 0;
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinReliabilityMax = 100;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemFeePercentMin = 0;
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsItemFeePercentMax = 100;
+
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsMin = 4;
+export const updateProgramSettingsResponseNextLevelConfigOneLevelsMax = 4;
+
+
+
+export const UpdateProgramSettingsResponse = zod.object({
+  "driverRewardCents": zod.number().int().nullable(),
+  "driverRewardJobs": zod.number().int(),
+  "holdingDays": zod.number().int().nullable(),
+  "customerSharePercent": zod.number().nullable(),
+  "customerShareMonths": zod.number().int(),
+  "firstLookLevels": zod.array(zod.number().int()),
+  "firstLookMinutes": zod.number().int().nullable(),
+  "urgentPickupHours": zod.number().int().nullable(),
+  "standardFeePercent": zod.number(),
+  "levelConfig": zod.object({
+  "windowDays": zod.union([zod.literal(30),zod.literal(90)]),
+  "lowestFeePercent": zod.number().min(updateProgramSettingsResponseLevelConfigLowestFeePercentMin).max(updateProgramSettingsResponseLevelConfigLowestFeePercentMax).nullable(),
+  "levels": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateProgramSettingsResponseLevelConfigLevelsItemNameMax),
+  "minStars": zod.number().min(updateProgramSettingsResponseLevelConfigLevelsItemMinStarsMin).max(updateProgramSettingsResponseLevelConfigLevelsItemMinStarsMax).nullable(),
+  "minRatings": zod.number().int().min(updateProgramSettingsResponseLevelConfigLevelsItemMinRatingsMin).nullable(),
+  "minJobs": zod.number().int().min(updateProgramSettingsResponseLevelConfigLevelsItemMinJobsMin).nullable(),
+  "minJobValueCents": zod.number().int().min(updateProgramSettingsResponseLevelConfigLevelsItemMinJobValueCentsMin).nullable(),
+  "minReliability": zod.number().int().min(updateProgramSettingsResponseLevelConfigLevelsItemMinReliabilityMin).max(updateProgramSettingsResponseLevelConfigLevelsItemMinReliabilityMax).nullable(),
+  "feePercent": zod.number().min(updateProgramSettingsResponseLevelConfigLevelsItemFeePercentMin).max(updateProgramSettingsResponseLevelConfigLevelsItemFeePercentMax).nullable()
+})).min(updateProgramSettingsResponseLevelConfigLevelsMin).max(updateProgramSettingsResponseLevelConfigLevelsMax)
+}),
+  "nextLevelConfig": zod.union([zod.object({
+  "windowDays": zod.union([zod.literal(30),zod.literal(90)]),
+  "lowestFeePercent": zod.number().min(updateProgramSettingsResponseNextLevelConfigOneLowestFeePercentMin).max(updateProgramSettingsResponseNextLevelConfigOneLowestFeePercentMax).nullable(),
+  "levels": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateProgramSettingsResponseNextLevelConfigOneLevelsItemNameMax),
+  "minStars": zod.number().min(updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinStarsMin).max(updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinStarsMax).nullable(),
+  "minRatings": zod.number().int().min(updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinRatingsMin).nullable(),
+  "minJobs": zod.number().int().min(updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinJobsMin).nullable(),
+  "minJobValueCents": zod.number().int().min(updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinJobValueCentsMin).nullable(),
+  "minReliability": zod.number().int().min(updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinReliabilityMin).max(updateProgramSettingsResponseNextLevelConfigOneLevelsItemMinReliabilityMax).nullable(),
+  "feePercent": zod.number().min(updateProgramSettingsResponseNextLevelConfigOneLevelsItemFeePercentMin).max(updateProgramSettingsResponseNextLevelConfigOneLevelsItemFeePercentMax).nullable()
+})).min(updateProgramSettingsResponseNextLevelConfigOneLevelsMin).max(updateProgramSettingsResponseNextLevelConfigOneLevelsMax)
+}),zod.null()]),
+  "nextReviewOn": zod.coerce.date(),
+  "testMode": zod.boolean()
+})
+
+
+/**
+ * @summary Save driver level figures for the next review
+ */
+export const updateLevelConfigBodyLowestFeePercentMin = 0;
+export const updateLevelConfigBodyLowestFeePercentMax = 100;
+
+export const updateLevelConfigBodyLevelsItemNameMax = 30;
+
+export const updateLevelConfigBodyLevelsItemMinStarsMin = 0;
+export const updateLevelConfigBodyLevelsItemMinStarsMax = 5;
+
+export const updateLevelConfigBodyLevelsItemMinRatingsMin = 0;
+
+export const updateLevelConfigBodyLevelsItemMinJobsMin = 0;
+
+export const updateLevelConfigBodyLevelsItemMinJobValueCentsMin = 0;
+
+export const updateLevelConfigBodyLevelsItemMinReliabilityMin = 0;
+export const updateLevelConfigBodyLevelsItemMinReliabilityMax = 100;
+
+export const updateLevelConfigBodyLevelsItemFeePercentMin = 0;
+export const updateLevelConfigBodyLevelsItemFeePercentMax = 100;
+
+export const updateLevelConfigBodyLevelsMin = 4;
+export const updateLevelConfigBodyLevelsMax = 4;
+
+
+
+export const UpdateLevelConfigBody = zod.object({
+  "windowDays": zod.union([zod.literal(30),zod.literal(90)]),
+  "lowestFeePercent": zod.number().min(updateLevelConfigBodyLowestFeePercentMin).max(updateLevelConfigBodyLowestFeePercentMax).nullable(),
+  "levels": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateLevelConfigBodyLevelsItemNameMax),
+  "minStars": zod.number().min(updateLevelConfigBodyLevelsItemMinStarsMin).max(updateLevelConfigBodyLevelsItemMinStarsMax).nullable(),
+  "minRatings": zod.number().int().min(updateLevelConfigBodyLevelsItemMinRatingsMin).nullable(),
+  "minJobs": zod.number().int().min(updateLevelConfigBodyLevelsItemMinJobsMin).nullable(),
+  "minJobValueCents": zod.number().int().min(updateLevelConfigBodyLevelsItemMinJobValueCentsMin).nullable(),
+  "minReliability": zod.number().int().min(updateLevelConfigBodyLevelsItemMinReliabilityMin).max(updateLevelConfigBodyLevelsItemMinReliabilityMax).nullable(),
+  "feePercent": zod.number().min(updateLevelConfigBodyLevelsItemFeePercentMin).max(updateLevelConfigBodyLevelsItemFeePercentMax).nullable()
+})).min(updateLevelConfigBodyLevelsMin).max(updateLevelConfigBodyLevelsMax)
+})
+
+export const updateLevelConfigResponseLevelConfigLowestFeePercentMin = 0;
+export const updateLevelConfigResponseLevelConfigLowestFeePercentMax = 100;
+
+export const updateLevelConfigResponseLevelConfigLevelsItemNameMax = 30;
+
+export const updateLevelConfigResponseLevelConfigLevelsItemMinStarsMin = 0;
+export const updateLevelConfigResponseLevelConfigLevelsItemMinStarsMax = 5;
+
+export const updateLevelConfigResponseLevelConfigLevelsItemMinRatingsMin = 0;
+
+export const updateLevelConfigResponseLevelConfigLevelsItemMinJobsMin = 0;
+
+export const updateLevelConfigResponseLevelConfigLevelsItemMinJobValueCentsMin = 0;
+
+export const updateLevelConfigResponseLevelConfigLevelsItemMinReliabilityMin = 0;
+export const updateLevelConfigResponseLevelConfigLevelsItemMinReliabilityMax = 100;
+
+export const updateLevelConfigResponseLevelConfigLevelsItemFeePercentMin = 0;
+export const updateLevelConfigResponseLevelConfigLevelsItemFeePercentMax = 100;
+
+export const updateLevelConfigResponseLevelConfigLevelsMin = 4;
+export const updateLevelConfigResponseLevelConfigLevelsMax = 4;
+
+export const updateLevelConfigResponseNextLevelConfigOneLowestFeePercentMin = 0;
+export const updateLevelConfigResponseNextLevelConfigOneLowestFeePercentMax = 100;
+
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemNameMax = 30;
+
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemMinStarsMin = 0;
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemMinStarsMax = 5;
+
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemMinRatingsMin = 0;
+
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemMinJobsMin = 0;
+
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemMinJobValueCentsMin = 0;
+
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemMinReliabilityMin = 0;
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemMinReliabilityMax = 100;
+
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemFeePercentMin = 0;
+export const updateLevelConfigResponseNextLevelConfigOneLevelsItemFeePercentMax = 100;
+
+export const updateLevelConfigResponseNextLevelConfigOneLevelsMin = 4;
+export const updateLevelConfigResponseNextLevelConfigOneLevelsMax = 4;
+
+
+
+export const UpdateLevelConfigResponse = zod.object({
+  "driverRewardCents": zod.number().int().nullable(),
+  "driverRewardJobs": zod.number().int(),
+  "holdingDays": zod.number().int().nullable(),
+  "customerSharePercent": zod.number().nullable(),
+  "customerShareMonths": zod.number().int(),
+  "firstLookLevels": zod.array(zod.number().int()),
+  "firstLookMinutes": zod.number().int().nullable(),
+  "urgentPickupHours": zod.number().int().nullable(),
+  "standardFeePercent": zod.number(),
+  "levelConfig": zod.object({
+  "windowDays": zod.union([zod.literal(30),zod.literal(90)]),
+  "lowestFeePercent": zod.number().min(updateLevelConfigResponseLevelConfigLowestFeePercentMin).max(updateLevelConfigResponseLevelConfigLowestFeePercentMax).nullable(),
+  "levels": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateLevelConfigResponseLevelConfigLevelsItemNameMax),
+  "minStars": zod.number().min(updateLevelConfigResponseLevelConfigLevelsItemMinStarsMin).max(updateLevelConfigResponseLevelConfigLevelsItemMinStarsMax).nullable(),
+  "minRatings": zod.number().int().min(updateLevelConfigResponseLevelConfigLevelsItemMinRatingsMin).nullable(),
+  "minJobs": zod.number().int().min(updateLevelConfigResponseLevelConfigLevelsItemMinJobsMin).nullable(),
+  "minJobValueCents": zod.number().int().min(updateLevelConfigResponseLevelConfigLevelsItemMinJobValueCentsMin).nullable(),
+  "minReliability": zod.number().int().min(updateLevelConfigResponseLevelConfigLevelsItemMinReliabilityMin).max(updateLevelConfigResponseLevelConfigLevelsItemMinReliabilityMax).nullable(),
+  "feePercent": zod.number().min(updateLevelConfigResponseLevelConfigLevelsItemFeePercentMin).max(updateLevelConfigResponseLevelConfigLevelsItemFeePercentMax).nullable()
+})).min(updateLevelConfigResponseLevelConfigLevelsMin).max(updateLevelConfigResponseLevelConfigLevelsMax)
+}),
+  "nextLevelConfig": zod.union([zod.object({
+  "windowDays": zod.union([zod.literal(30),zod.literal(90)]),
+  "lowestFeePercent": zod.number().min(updateLevelConfigResponseNextLevelConfigOneLowestFeePercentMin).max(updateLevelConfigResponseNextLevelConfigOneLowestFeePercentMax).nullable(),
+  "levels": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateLevelConfigResponseNextLevelConfigOneLevelsItemNameMax),
+  "minStars": zod.number().min(updateLevelConfigResponseNextLevelConfigOneLevelsItemMinStarsMin).max(updateLevelConfigResponseNextLevelConfigOneLevelsItemMinStarsMax).nullable(),
+  "minRatings": zod.number().int().min(updateLevelConfigResponseNextLevelConfigOneLevelsItemMinRatingsMin).nullable(),
+  "minJobs": zod.number().int().min(updateLevelConfigResponseNextLevelConfigOneLevelsItemMinJobsMin).nullable(),
+  "minJobValueCents": zod.number().int().min(updateLevelConfigResponseNextLevelConfigOneLevelsItemMinJobValueCentsMin).nullable(),
+  "minReliability": zod.number().int().min(updateLevelConfigResponseNextLevelConfigOneLevelsItemMinReliabilityMin).max(updateLevelConfigResponseNextLevelConfigOneLevelsItemMinReliabilityMax).nullable(),
+  "feePercent": zod.number().min(updateLevelConfigResponseNextLevelConfigOneLevelsItemFeePercentMin).max(updateLevelConfigResponseNextLevelConfigOneLevelsItemFeePercentMax).nullable()
+})).min(updateLevelConfigResponseNextLevelConfigOneLevelsMin).max(updateLevelConfigResponseNextLevelConfigOneLevelsMax)
+}),zod.null()]),
+  "nextReviewOn": zod.coerce.date(),
+  "testMode": zod.boolean()
+})
+
+
+/**
+ * @summary Preview driver levels under new figures
+ */
+export const previewLevelConfigBodyLowestFeePercentMin = 0;
+export const previewLevelConfigBodyLowestFeePercentMax = 100;
+
+export const previewLevelConfigBodyLevelsItemNameMax = 30;
+
+export const previewLevelConfigBodyLevelsItemMinStarsMin = 0;
+export const previewLevelConfigBodyLevelsItemMinStarsMax = 5;
+
+export const previewLevelConfigBodyLevelsItemMinRatingsMin = 0;
+
+export const previewLevelConfigBodyLevelsItemMinJobsMin = 0;
+
+export const previewLevelConfigBodyLevelsItemMinJobValueCentsMin = 0;
+
+export const previewLevelConfigBodyLevelsItemMinReliabilityMin = 0;
+export const previewLevelConfigBodyLevelsItemMinReliabilityMax = 100;
+
+export const previewLevelConfigBodyLevelsItemFeePercentMin = 0;
+export const previewLevelConfigBodyLevelsItemFeePercentMax = 100;
+
+export const previewLevelConfigBodyLevelsMin = 4;
+export const previewLevelConfigBodyLevelsMax = 4;
+
+
+
+export const PreviewLevelConfigBody = zod.object({
+  "windowDays": zod.union([zod.literal(30),zod.literal(90)]),
+  "lowestFeePercent": zod.number().min(previewLevelConfigBodyLowestFeePercentMin).max(previewLevelConfigBodyLowestFeePercentMax).nullable(),
+  "levels": zod.array(zod.object({
+  "name": zod.string().min(1).max(previewLevelConfigBodyLevelsItemNameMax),
+  "minStars": zod.number().min(previewLevelConfigBodyLevelsItemMinStarsMin).max(previewLevelConfigBodyLevelsItemMinStarsMax).nullable(),
+  "minRatings": zod.number().int().min(previewLevelConfigBodyLevelsItemMinRatingsMin).nullable(),
+  "minJobs": zod.number().int().min(previewLevelConfigBodyLevelsItemMinJobsMin).nullable(),
+  "minJobValueCents": zod.number().int().min(previewLevelConfigBodyLevelsItemMinJobValueCentsMin).nullable(),
+  "minReliability": zod.number().int().min(previewLevelConfigBodyLevelsItemMinReliabilityMin).max(previewLevelConfigBodyLevelsItemMinReliabilityMax).nullable(),
+  "feePercent": zod.number().min(previewLevelConfigBodyLevelsItemFeePercentMin).max(previewLevelConfigBodyLevelsItemFeePercentMax).nullable()
+})).min(previewLevelConfigBodyLevelsMin).max(previewLevelConfigBodyLevelsMax)
+})
+
+export const PreviewLevelConfigResponse = zod.object({
+  "drivers": zod.number().int(),
+  "counts": zod.array(zod.object({
+  "level": zod.number().int(),
+  "name": zod.string(),
+  "drivers": zod.number().int()
+})),
+  "feeGivenUpPerMonthCents": zod.number().int()
+})
+
+
+/**
+ * @summary Run the monthly level review now (test mode only)
+ */
+export const RunLevelReviewNowResponse = zod.object({
+  "month": zod.string(),
+  "drivers": zod.number().int(),
+  "changed": zod.number().int()
+})
+
+
+/**
+ * @summary List all perks with claim counts
+ */
+export const ListAdminPerksResponseItem = zod.object({
+  "id": zod.number().int(),
+  "partner": zod.string(),
+  "offer": zod.string(),
+  "levels": zod.array(zod.number().int()),
+  "howToClaim": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "ended": zod.boolean(),
+  "claims": zod.number().int(),
+  "claimsThisMonth": zod.number().int()
+})
+export const ListAdminPerksResponse = zod.array(ListAdminPerksResponseItem)
+
+
+/**
+ * @summary Add a partner perk
+ */
+export const createPerkBodyPartnerMin = 2;
+
+export const createPerkBodyOfferMin = 2;
+
+export const createPerkBodyLevelsItemMin = 0;
+export const createPerkBodyLevelsItemMax = 3;
+
+
+export const createPerkBodyHowToClaimMin = 2;
+
+
+
+export const CreatePerkBody = zod.object({
+  "partner": zod.string().min(createPerkBodyPartnerMin),
+  "offer": zod.string().min(createPerkBodyOfferMin),
+  "levels": zod.array(zod.number().int().min(createPerkBodyLevelsItemMin).max(createPerkBodyLevelsItemMax)).min(1),
+  "howToClaim": zod.string().min(createPerkBodyHowToClaimMin),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "reason": zod.string().optional()
+})
+
+export const CreatePerkResponse = zod.object({
+  "id": zod.number().int(),
+  "partner": zod.string(),
+  "offer": zod.string(),
+  "levels": zod.array(zod.number().int()),
+  "howToClaim": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "ended": zod.boolean(),
+  "claims": zod.number().int(),
+  "claimsThisMonth": zod.number().int()
+})
+
+
+/**
+ * @summary Edit a partner perk
+ */
+export const UpdatePerkParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updatePerkBodyPartnerMin = 2;
+
+export const updatePerkBodyOfferMin = 2;
+
+export const updatePerkBodyLevelsItemMin = 0;
+export const updatePerkBodyLevelsItemMax = 3;
+
+
+export const updatePerkBodyHowToClaimMin = 2;
+
+
+
+export const UpdatePerkBody = zod.object({
+  "partner": zod.string().min(updatePerkBodyPartnerMin),
+  "offer": zod.string().min(updatePerkBodyOfferMin),
+  "levels": zod.array(zod.number().int().min(updatePerkBodyLevelsItemMin).max(updatePerkBodyLevelsItemMax)).min(1),
+  "howToClaim": zod.string().min(updatePerkBodyHowToClaimMin),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "reason": zod.string().optional()
+})
+
+export const UpdatePerkResponse = zod.object({
+  "id": zod.number().int(),
+  "partner": zod.string(),
+  "offer": zod.string(),
+  "levels": zod.array(zod.number().int()),
+  "howToClaim": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "ended": zod.boolean(),
+  "claims": zod.number().int(),
+  "claimsThisMonth": zod.number().int()
+})
+
+
+/**
+ * @summary End a partner perk
+ */
+export const EndPerkParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const EndPerkResponse = zod.object({
+  "id": zod.number().int(),
+  "partner": zod.string(),
+  "offer": zod.string(),
+  "levels": zod.array(zod.number().int()),
+  "howToClaim": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "ended": zod.boolean(),
+  "claims": zod.number().int(),
+  "claimsThisMonth": zod.number().int()
 })
 
 
